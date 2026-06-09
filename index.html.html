@@ -1,0 +1,2583 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AFC维保部电扶梯委外维保项目管理报表 - 4月</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+    <style type="text/tailwindcss">
+        @layer base {
+            :root {
+                --bg-primary: #f8fafc;
+                --bg-secondary: #ffffff;
+                --text-primary: #1e293b;
+                --text-secondary: #64748b;
+                --accent-blue: #3b82f6;
+                --accent-green: #22c55e;
+                --accent-amber: #f59e0b;
+                --accent-red: #ef4444;
+                --accent-purple: #a855f7;
+                --accent-cyan: #06b6d4;
+            }
+            body {
+                font-family: 'Noto Sans SC', sans-serif;
+                background: #f1f5f9;
+                color: var(--text-primary);
+                min-height: 100vh;
+                -webkit-font-smoothing: antialiased;
+                -moz-osx-font-smoothing: grayscale;
+                text-rendering: optimizeLegibility;
+            }
+            .font-display {
+                font-family: 'Playfair Display', serif;
+            }
+        }
+        @layer components {
+            .glass-panel {
+                background: #ffffff;
+                backdrop-filter: none;
+                border: 1px solid #e2e8f0;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
+                transition: all 0.3s ease;
+            }
+            .glass-panel:hover {
+                border-color: rgba(148, 163, 184, 0.2);
+                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            }
+            .metric-card {
+                background: #ffffff;
+                border: 1px solid #e2e8f0;
+                transition: all 0.3s ease;
+                position: relative;
+                overflow: hidden;
+                box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+            }
+            .metric-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 2px;
+                background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.4), transparent);
+                opacity: 0;
+                transition: opacity 0.3s ease;
+            }
+            .metric-card:hover::before {
+                opacity: 1;
+            }
+            .metric-card:hover {
+                border-color: rgba(59, 130, 246, 0.3);
+                transform: translateY(-2px);
+                box-shadow: 0 8px 24px rgba(59, 130, 246, 0.1);
+            }
+            .nav-tab {
+                padding: 0.5rem 1rem;
+                border-radius: 0.5rem;
+                font-size: 0.875rem;
+                font-weight: 500;
+                cursor: pointer;
+                transition: all 0.2s ease;
+                white-space: nowrap;
+                color: #64748b;
+                background: transparent;
+                border: none;
+            }
+            .nav-tab.active {
+                background: rgba(59, 130, 246, 0.15);
+                color: #2563eb;
+                font-weight: 600;
+            }
+            .nav-tab:hover {
+                color: #1e40af;
+                background: rgba(59, 130, 246, 0.08);
+            }
+            .data-table {
+                border-collapse: separate;
+                border-spacing: 0;
+            }
+            .data-table th {
+                background: #f8fafc;
+                color: #475569;
+                font-weight: 600;
+                text-transform: uppercase;
+                font-size: 0.75rem;
+                letter-spacing: 0.05em;
+                padding: 0.75rem 1rem;
+                border-bottom: 2px solid #e2e8f0;
+            }
+            .data-table td {
+                padding: 0.75rem 1rem;
+                border-bottom: 1px solid #f1f5f9;
+                color: #334155;
+            }
+            .data-table tr:hover td {
+                background: #f8fafc;
+            }
+            .editable-cell:focus {
+                outline: 2px solid #3b82f6;
+                background: rgba(59, 130, 246, 0.1);
+            }
+            .status-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.25rem;
+                padding: 0.25rem 0.75rem;
+                border-radius: 9999px;
+                font-size: 0.75rem;
+                font-weight: 500;
+            }
+            .status-normal { background: rgba(34, 197, 94, 0.15); color: #4ade80; }
+            .status-warning { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+            .status-danger { background: rgba(239, 68, 68, 0.15); color: #f87171; }
+            .progress-bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+            .progress-fill { height: 100%; border-radius: 3px; transition: width 0.6s ease; }
+            .btn-primary {
+                background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+                color: #fff;
+                border: none;
+                padding: 0.5rem 1rem;
+                border-radius: 0.5rem;
+                font-size: 0.875rem;
+                cursor: pointer;
+                transition: all 0.2s ease;
+            }
+            .btn-secondary {
+                background: #f8fafc;
+                color: #475569;
+                border: 1px solid #e2e8f0;
+                padding: 0.5rem 1rem;
+                border-radius: 0.5rem;
+                font-size: 0.875rem;
+                cursor: pointer;
+                transition: all 0.2s ease;
+            }
+            .btn-secondary:hover {
+                background: #f1f5f9;
+                color: #1e293b;
+            }
+            .chart-container { position: relative; height: 220px; overflow: visible; }
+            .chart-container-lg { position: relative; height: 260px; overflow: visible; }
+            .fade-in { animation: fadeIn 0.5s ease-out; }
+            @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+            @keyframes slideIn {
+                from { transform: translateX(100px); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            .grid-bg {
+                background-image: linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+                background-size: 50px 50px;
+            }
+            .section-title {
+                color: #1e293b;
+                font-weight: 600;
+                position: relative;
+                padding-left: 1rem;
+            }
+            .section-title::before {
+                content: '';
+                position: absolute;
+                left: 0;
+                top: 50%;
+                transform: translateY(-50%);
+                width: 4px;
+                height: 1.2em;
+                background: var(--accent);
+                border-radius: 2px;
+            }
+        }
+        .text-editor-toolbar {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 8px 16px;
+            display: none;
+            gap: 8px;
+            align-items: center;
+            z-index: 1000;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.12);
+        }
+        .text-editor-toolbar.active {
+            display: flex;
+        }
+        .text-editor-toolbar button {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: #94a3b8;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            transition: all 0.2s;
+        }
+        .text-editor-toolbar button:hover {
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+        }
+        .text-editor-toolbar button.active {
+            background: rgba(59,130,246,0.3);
+            color: #60a5fa;
+        }
+        .text-editor-toolbar select {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: #94a3b8;
+            padding: 6px 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+        .text-editor-toolbar .color-picker {
+            width: 28px;
+            height: 28px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            padding: 0;
+            background: none;
+        }
+        .text-editor-toolbar .toolbar-divider {
+            width: 1px;
+            height: 24px;
+            background: rgba(255,255,255,0.1);
+            margin: 0 4px;
+        }
+        @media (max-width: 768px) {
+            body {
+                font-size: 14px;
+            }
+            .max-w-7xl {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+            .grid-cols-2, .grid-cols-3, .grid-cols-4 {
+                grid-template-columns: 1fr !important;
+            }
+            .glass-panel {
+                padding: 1rem;
+            }
+            header .max-w-7xl {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+            .text-3xl {
+                font-size: 1.5rem !important;
+            }
+            .text-2xl {
+                font-size: 1.25rem !important;
+            }
+            .text-xl {
+                font-size: 1.125rem !important;
+            }
+            .text-lg {
+                font-size: 1rem !important;
+            }
+            .chart-container {
+                height: 250px !important;
+            }
+            .nav-tabs {
+                flex-wrap: wrap;
+                gap: 0.5rem;
+            }
+            .nav-tab {
+                padding: 0.5rem 0.75rem;
+                font-size: 0.875rem;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen grid-bg">
+    <header class="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-6 py-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-black text-slate-900 tracking-tight">AFC维保部电扶梯委外维保项目管理报表</h1>
+                        <p class="text-xs text-slate-600 mt-0.5">2026年4月 · 数据可视化分析平台</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="relative">
+                        <select id="exportSelect" onchange="handleExport(this.value)" class="btn-primary px-3 py-1.5 rounded-md text-xs flex items-center gap-1.5 appearance-none cursor-pointer" style="background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: #fff;">
+                            <option value="" style="background: #1e293b; color: #f1f5f9;">&#9660; 导出</option>
+                            <option value="excel" style="background: #1e293b; color: #f1f5f9;">&#128196; Excel (.xlsx)</option>
+                            <option value="image" style="background: #1e293b; color: #f1f5f9;">&#128247; 图片 (.png)</option>
+                            <option value="pdf" style="background: #1e293b; color: #f1f5f9;">&#128209; PDF (.pdf)</option>
+                        </select>
+                    </div>
+                    <div class="relative">
+                        <select id="importSelect" onchange="handleImport(this.value)" class="btn-secondary px-3 py-1.5 rounded-md text-xs flex items-center gap-1.5 appearance-none cursor-pointer" style="background: rgba(59, 130, 246, 0.15); color: #93bbfc; border: 1px solid rgba(59, 130, 246, 0.3);">
+                            <option value="" style="background: #1e293b; color: #f1f5f9;">&#9660; 模板导入</option>
+                            <option value="import" style="background: #1e293b; color: #f1f5f9;">&#128193; 导入数据文件</option>
+                            <option value="template" style="background: #1e293b; color: #f1f5f9;">&#128190; 下载导入模板</option>
+                        </select>
+                    </div>
+                    <input type="file" id="fileInput" class="hidden" accept=".xlsx,.xls,.json" onchange="importData(event)">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-6">
+        <!-- 指标卡片 -->
+        <div class="glass-panel rounded-xl p-4 mb-3">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+            <div class="metric-card rounded-xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-slate-600 text-xs">维保单位</span>
+                    <div class="w-6 h-6 rounded bg-blue-500/20 flex items-center justify-center"><svg class="w-3 h-3 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg></div>
+                </div>
+                <div class="text-2xl font-bold text-slate-800">5</div>
+                <div class="text-xs text-slate-500">家单位 · 3条线路</div>
+            </div>
+            <div class="metric-card rounded-xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-slate-600 text-xs">月度赋分</span>
+                    <div class="w-6 h-6 rounded bg-emerald-500/20 flex items-center justify-center"><svg class="w-3 h-3 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg></div>
+                </div>
+                <div id="monthlyScore" class="text-2xl font-bold text-emerald-400">-</div>
+                <div class="text-xs text-slate-500">分数区间 89-104</div>
+            </div>
+            <div class="metric-card rounded-xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-slate-600 text-xs">故障总数</span>
+                    <div class="w-6 h-6 rounded bg-red-500/20 flex items-center justify-center"><svg class="w-3 h-3 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg></div>
+                </div>
+                <div id="faultTotal" class="text-2xl font-bold text-slate-800">-</div>
+                <div class="text-xs text-slate-500">累计故障 · 迅达59次最多</div>
+            </div>
+            <div class="metric-card rounded-xl p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-slate-600 text-xs">预警状态</span>
+                    <div class="w-6 h-6 rounded bg-amber-500/20 flex items-center justify-center"><svg class="w-3 h-3 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+                </div>
+                <div class="text-2xl font-bold text-amber-400">2</div>
+                <div class="text-xs text-slate-500">需关注 · 困人率/服务时间</div>
+            </div>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 mb-6">
+            <div class="metric-card rounded-xl p-3">
+                <div class="text-slate-600 text-xs mb-1">扶梯可靠度</div>
+                <div class="text-lg font-bold text-slate-800">0.68</div>
+                <div class="text-xs text-emerald-400">年消耗/目标</div>
+            </div>
+            <div class="metric-card rounded-xl p-3">
+                <div class="text-slate-600 text-xs mb-1">直梯可靠度</div>
+                <div class="text-lg font-bold text-slate-800">0.43</div>
+                <div class="text-xs text-emerald-400">年消耗/目标</div>
+            </div>
+            <div class="metric-card rounded-xl p-3">
+                <div class="text-slate-600 text-xs mb-1">扶梯服务时间</div>
+                <div class="text-lg font-bold text-slate-800">15.7%</div>
+                <div class="text-xs text-amber-400">最高年占比</div>
+            </div>
+            <div class="metric-card rounded-xl p-3">
+                <div class="text-slate-600 text-xs mb-1">直梯服务时间</div>
+                <div class="text-lg font-bold text-slate-800">80.6%</div>
+                <div class="text-xs text-red-400">三菱·需关注</div>
+            </div>
+            <div class="metric-card rounded-xl p-3">
+                <div class="text-slate-600 text-xs mb-1">困人率</div>
+                <div class="text-lg font-bold text-slate-800">0.4</div>
+                <div class="text-xs text-amber-400">年消耗均值</div>
+            </div>
+            <div class="metric-card rounded-xl p-3">
+                <div class="text-slate-600 text-xs mb-1">隐患提报</div>
+                <div id="hazardTotal" class="text-lg font-bold text-slate-800">53</div>
+                <div class="text-xs text-slate-500">I级14条</div>
+            </div>
+            <div class="metric-card rounded-xl p-3">
+                <div class="text-slate-600 text-xs mb-1">应急演练</div>
+                <div id="drillTotal" class="text-lg font-bold text-slate-800">1</div>
+                <div class="text-xs text-slate-500">次/月</div>
+            </div>
+            <div class="metric-card rounded-xl p-3">
+                <div class="text-slate-600 text-xs mb-1">创新</div>
+                <div class="text-lg font-bold text-slate-800">1</div>
+                <div class="text-xs text-slate-500">奥的斯·1项</div>
+            </div>
+            </div>
+        </div>
+
+        <!-- 标签页导航 -->
+        <div class="glass-panel rounded-xl p-2 mb-6">
+            <div class="flex items-center gap-2">
+                <div id="navTabsContainer" class="flex-1 flex justify-between gap-1 overflow-x-auto">
+                    <button onclick="switchTab('overview')" id="tab-overview" class="nav-tab active px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap">总览看板</button>
+                    <button onclick="switchTab('routine')" id="tab-routine" class="nav-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-500 hover:text-slate-800 whitespace-nowrap">常规类指标</button>
+                    <button onclick="switchTab('lean')" id="tab-lean" class="nav-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-500 hover:text-slate-800 whitespace-nowrap">精益类指标</button>
+                    <button onclick="switchTab('risk')" id="tab-risk" class="nav-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-500 hover:text-slate-800 whitespace-nowrap">风控类指标</button>
+                    <button onclick="switchTab('fault')" id="tab-fault" class="nav-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-500 hover:text-slate-800 whitespace-nowrap">故障分析</button>
+                    <button onclick="switchTab('inspection')" id="tab-inspection" class="nav-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-500 hover:text-slate-800 whitespace-nowrap">保养情况</button>
+                    <button onclick="switchTab('safety')" id="tab-safety" class="nav-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-500 hover:text-slate-800 whitespace-nowrap">安全管理</button>
+                </div>
+                <div class="flex gap-1 flex-shrink-0">
+                    <button onclick="addNewTab()" class="btn-secondary px-3 py-2 rounded-lg text-sm" title="添加标签页">+</button>
+                    <button onclick="deleteCurrentTab()" class="btn-secondary px-3 py-2 rounded-lg text-sm text-red-400 hover:text-red-300" title="删除当前标签页">-</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 总览看板 -->
+        <div id="content-overview" class="tab-content fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+                <div class="glass-panel rounded-xl p-5">
+                    <h3 class="section-title text-base font-semibold text-slate-800 mb-3">各单位赋分情况</h3>
+                    <div class="chart-container"><canvas id="scoreChart"></canvas></div>
+                </div>
+                <div class="glass-panel rounded-xl p-5">
+                    <h3 class="section-title text-base font-semibold text-slate-800 mb-3">各单位故障分布</h3>
+                    <div class="chart-container"><canvas id="faultDistChart"></canvas></div>
+                </div>
+            </div>
+            <div class="glass-panel rounded-xl p-5 mb-4">
+                <h3 class="section-title text-base font-semibold text-slate-800 mb-3">班组建设亮点</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <div class="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
+                        <div class="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center mb-2"><span class="text-blue-400 font-bold text-xs">迅达</span></div>
+                        <h4 class="text-slate-800 font-medium text-sm editable-cell" contenteditable="true">迅锋班组</h4>
+                        <p class="text-slate-500 text-xs mt-1 editable-cell" contenteditable="true">迅捷高效、先锋引领，争当电扶梯维保先锋</p>
+                    </div>
+                    <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-lg p-4">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center mb-2"><span class="text-emerald-400 font-bold text-xs">奥的斯</span></div>
+                        <h4 class="text-slate-800 font-medium text-sm editable-cell" contenteditable="true">众诚班组</h4>
+                        <p class="text-slate-500 text-xs mt-1 editable-cell" contenteditable="true">民主路线，目标统一，真诚服务</p>
+                    </div>
+                    <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
+                        <div class="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center mb-2"><span class="text-amber-400 font-bold text-xs">三菱</span></div>
+                        <h4 class="text-slate-800 font-medium text-sm editable-cell" contenteditable="true">菱匠班组</h4>
+                        <p class="text-slate-500 text-xs mt-1 editable-cell" contenteditable="true">菱心匠造，追求零隐患、零故障、高品质运维</p>
+                    </div>
+                    <div class="bg-purple-500/10 border border-purple-500/20 rounded-lg p-4">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center mb-2"><span class="text-purple-400 font-bold text-xs">蒂升</span></div>
+                        <h4 class="text-slate-800 font-medium text-sm editable-cell" contenteditable="true">梯安班组</h4>
+                        <p class="text-slate-500 text-xs mt-1 editable-cell" contenteditable="true">以梯为责、以安为先，紧扣电扶梯安全核心</p>
+                    </div>
+                    <div class="bg-cyan-500/10 border border-cyan-500/20 rounded-lg p-4">
+                        <div class="w-8 h-8 rounded-lg bg-cyan-500/20 flex items-center justify-center mb-2"><span class="text-cyan-400 font-bold text-xs">康力</span></div>
+                        <h4 class="text-slate-800 font-medium text-sm editable-cell" contenteditable="true">聚力精工班组</h4>
+                        <p class="text-slate-500 text-xs mt-1 editable-cell" contenteditable="true">精细化维保、精准化检修、精益化管理</p>
+                    </div>
+                </div>
+            </div>
+            <div class="glass-panel rounded-xl p-5 mb-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="section-title text-base font-semibold text-slate-800">创新参与情况</h3>
+                </div>
+                <div class="chart-container"><canvas id="innovationChart"></canvas></div>
+                <div class="mt-3 text-sm text-slate-600 bg-blue-50 rounded-lg p-3 border border-blue-100">
+                    <p class="editable-cell" contenteditable="true"><strong>总结：</strong>奥的斯电梯在创新参与方面表现突出，其他单位需加强创新意识，积极参与技术改进项目。</p>
+                </div>
+            </div>
+            <div class="glass-panel rounded-xl p-5 mb-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="section-title text-base font-semibold text-slate-800">各单位综合对比与分析</h3>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4" id="companyRadarCharts">
+                    <!-- 雷达图将在这里动态生成 -->
+                </div>
+                <div class="mt-3 text-sm text-slate-600 bg-blue-50 rounded-lg p-3 border border-blue-100">
+                    <p class="editable-cell" contenteditable="true"><strong>总结：</strong>奥的斯电梯综合表现最优，各项指标均衡；迅达电梯故障率较高需重点关注；三菱电梯在垂直电梯服务时间方面存在不足，已约谈后方领导。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 常规类指标 -->
+        <div id="content-routine" class="tab-content hidden">
+            <div class="glass-panel rounded-xl p-5 mb-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="section-title text-base font-semibold text-slate-800">常规类指标详情</h3>
+                    <div class="flex gap-2">
+                        <button onclick="addColumn('routine')" class="btn-secondary px-3 py-1 rounded text-xs">+ 添加列</button>
+                        <button onclick="addRow('routine')" class="btn-secondary px-3 py-1 rounded text-xs">+ 添加行</button>
+                    </div>
+                </div>
+                <div class="chart-container mb-4"><canvas id="routineChart"></canvas></div>
+                <div class="overflow-x-auto">
+                    <table class="data-table w-full text-sm" id="routineTable">
+                        <thead id="routineTableHead"><tr>
+                            <th class="px-3 py-2 text-left rounded-tl-lg">指标类型</th>
+                            <th class="px-3 py-2 text-left">指标名称</th>
+                            <th class="px-3 py-2 text-left">维保单位</th>
+                            <th class="px-3 py-2 text-center">一流目标</th>
+                            <th class="px-3 py-2 text-center">卓越目标</th>
+                            <th class="px-3 py-2 text-center">本月消耗</th>
+                            <th class="px-3 py-2 text-center">年度消耗</th>
+                            <th class="px-3 py-2 text-center">卓越占比</th>
+                            <th class="px-3 py-2 text-center">一流占比</th>
+                            <th class="px-3 py-2 text-center">预警</th>
+                            <th class="px-3 py-2 text-center rounded-tr-lg">操作</th>
+                        </tr></thead>
+                        <tbody id="routineTableBody"></tbody>
+                    </table>
+                </div>
+                <div class="mt-3 text-sm text-slate-600 bg-blue-50 rounded-lg p-3 border border-blue-100">
+                    <p class="editable-cell" contenteditable="true"><strong>总结：</strong>各公司自动扶梯可靠度均达标，垂直电梯可靠度方面三菱电梯表现较好，其他公司需持续保持。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 精益类指标 -->
+        <div id="content-lean" class="tab-content hidden">
+            <div class="glass-panel rounded-xl p-5 mb-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="section-title text-base font-semibold text-slate-800">精益类指标详情</h3>
+                    <div class="flex gap-2">
+                        <button onclick="addColumn('lean')" class="btn-secondary px-3 py-1 rounded text-xs">+ 添加列</button>
+                        <button onclick="addRow('lean')" class="btn-secondary px-3 py-1 rounded text-xs">+ 添加行</button>
+                    </div>
+                </div>
+                <div class="chart-container mb-4"><canvas id="leanChart"></canvas></div>
+                <div class="overflow-x-auto">
+                    <table class="data-table w-full text-sm" id="leanTable">
+                        <thead id="leanTableHead"><tr>
+                            <th class="px-3 py-2 text-left rounded-tl-lg">指标类型</th>
+                            <th class="px-3 py-2 text-left">指标名称</th>
+                            <th class="px-3 py-2 text-left">维保单位</th>
+                            <th class="px-3 py-2 text-center">目标值</th>
+                            <th class="px-3 py-2 text-center">本月消耗</th>
+                            <th class="px-3 py-2 text-center">年度消耗</th>
+                            <th class="px-3 py-2 text-center">年度占比</th>
+                            <th class="px-3 py-2 text-center">预警</th>
+                            <th class="px-3 py-2 text-center rounded-tr-lg">操作</th>
+                        </tr></thead>
+                        <tbody id="leanTableBody"></tbody>
+                    </table>
+                </div>
+                <div class="mt-3 text-sm text-slate-600 bg-blue-50 rounded-lg p-3 border border-blue-100">
+                    <p class="editable-cell" contenteditable="true"><strong>总结：</strong>三菱电梯垂直电梯服务时间占比过高（80.6%），已触发约谈后方领导预警；康力电梯和迅达电梯表现良好，服务时间占比控制在合理范围内。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 风控类指标 -->
+        <div id="content-risk" class="tab-content hidden">
+            <div class="glass-panel rounded-xl p-5 mb-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="section-title text-base font-semibold text-slate-800">风控类指标详情</h3>
+                    <div class="flex gap-2">
+                        <button onclick="addColumn('risk')" class="btn-secondary px-3 py-1 rounded text-xs">+ 添加列</button>
+                        <button onclick="addRow('risk')" class="btn-secondary px-3 py-1 rounded text-xs">+ 添加行</button>
+                    </div>
+                </div>
+                <div class="chart-container mb-4"><canvas id="riskChart"></canvas></div>
+                <div class="overflow-x-auto">
+                    <table class="data-table w-full text-sm" id="riskTable">
+                        <thead id="riskTableHead"><tr>
+                            <th class="px-3 py-2 text-left rounded-tl-lg">指标类型</th>
+                            <th class="px-3 py-2 text-left">指标名称</th>
+                            <th class="px-3 py-2 text-left">维保单位</th>
+                            <th class="px-3 py-2 text-center">目标值</th>
+                            <th class="px-3 py-2 text-center">本月消耗</th>
+                            <th class="px-3 py-2 text-center">年度消耗</th>
+                            <th class="px-3 py-2 text-center">年度占比</th>
+                            <th class="px-3 py-2 text-center">预警</th>
+                            <th class="px-3 py-2 text-center rounded-tr-lg">操作</th>
+                        </tr></thead>
+                        <tbody id="riskTableBody"></tbody>
+                    </table>
+                </div>
+                <div class="mt-3 text-sm text-slate-600 bg-blue-50 rounded-lg p-3 border border-blue-100">
+                    <p class="editable-cell" contenteditable="true"><strong>总结：</strong>三菱电梯困人率达到100%，已触发加倍考核预警；其他公司困人率控制良好，需继续保持。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 故障分析 -->
+        <div id="content-fault" class="tab-content hidden">
+            <div class="glass-panel rounded-xl p-5 mb-4">
+                <h3 class="section-title text-base font-semibold text-slate-800 mb-3">各单位故障分布</h3>
+                <div class="chart-container"><canvas id="faultCompanyChart"></canvas></div>
+                <div class="mt-3 text-sm text-slate-600 bg-blue-50 rounded-lg p-3 border border-blue-100">
+                    <p class="editable-cell" contenteditable="true"><strong>总结：</strong>迅达电梯故障数量最多（59起），但台均故障数（0.37）处于中等水平；奥的斯电梯故障数量最少（17起），台均故障数（0.12）表现最优；康力电梯台数最多（254台），故障控制良好。</p>
+                </div>
+            </div>
+            <div class="glass-panel rounded-xl p-5">
+                <h3 class="section-title text-base font-semibold text-slate-800 mb-3">典型问题通报</h3>
+                <div class="space-y-3">
+                    <div class="bg-red-500/10 border border-red-500/20 rounded-lg p-4">
+                        <div class="flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-red-500/20 flex items-center justify-center flex-shrink-0 mt-0.5"><span class="text-red-400 font-bold text-sm">1</span></div>
+                            <div>
+                                <h4 class="text-slate-800 font-medium text-sm editable-cell" contenteditable="true" onblur="updateIssueTitle(0,this.innerText)">石油大学站D出入口下行扶梯异味（三菱电梯）</h4>
+                                <p class="text-slate-500 text-xs mt-1 editable-cell" contenteditable="true" onblur="updateIssueDesc(0,this.innerText)">3月27日12:25，石油大学站D出入口下行扶梯附近有刺鼻性异味，18:50更换电机后恢复正常。</p>
+                                <div class="mt-2 flex flex-wrap gap-2">
+                                    <span class="text-xs bg-red-500/20 text-red-400 px-2 py-0.5 rounded">电机更换</span>
+                                    <span class="text-xs bg-orange-500/20 text-orange-400 px-2 py-0.5 rounded">轴承磨损</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4">
+                        <div class="flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center flex-shrink-0 mt-0.5"><span class="text-amber-400 font-bold text-sm">2</span></div>
+                            <div>
+                                <h4 class="text-slate-800 font-medium text-sm editable-cell" contenteditable="true" onblur="updateIssueTitle(1,this.innerText)">自动扶梯卡衣角问题（迅达电梯）</h4>
+                                <p class="text-slate-500 text-xs mt-1 editable-cell" contenteditable="true" onblur="updateIssueDesc(1,this.innerText)">本月各品牌共发生自动扶梯卡衣物、鞋子等问题9起（迅达7起、奥的斯1起、康力1起）；本年度各品牌累计发生29起，其中迅达电梯发生20起，占比68.97%，均发生于下行扶梯出口处。</p>
+                                <div class="mt-2 flex flex-wrap gap-2">
+                                    <span class="text-xs bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded">卡衣物</span>
+                                    <span class="text-xs bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded">宽毛刷更换</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 保养情况 -->
+        <div id="content-inspection" class="tab-content hidden">
+            <div class="glass-panel rounded-xl p-5 mb-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="section-title text-base font-semibold text-slate-800">保养质量检查情况</h3>
+                    <div class="flex gap-2">
+                        <button onclick="addColumn('inspection')" class="btn-secondary px-3 py-1 rounded text-xs">+ 添加列</button>
+                        <button onclick="addRow('inspection')" class="btn-secondary px-3 py-1 rounded text-xs">+ 添加行</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="data-table w-full text-sm" id="inspectionTable">
+                        <thead id="inspectionTableHead"><tr>
+                            <th class="px-3 py-2 text-left rounded-tl-lg">委外单位</th>
+                            <th class="px-3 py-2 text-left">抽查站点</th>
+                            <th class="px-3 py-2 text-left">好的方面</th>
+                            <th class="px-3 py-2 text-left">存在问题</th>
+                            <th class="px-3 py-2 text-center rounded-tr-lg">操作</th>
+                        </tr></thead>
+                        <tbody id="inspectionTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 安全管理 -->
+        <div id="content-safety" class="tab-content hidden">
+            <div class="glass-panel rounded-xl p-5 mb-4">
+                <h3 class="section-title text-base font-semibold text-slate-800 mb-3">各单位安全检查问题</h3>
+                <div class="chart-container"><canvas id="safetyCheckChart"></canvas></div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
+                <div class="glass-panel rounded-xl p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="section-title text-base font-semibold text-slate-800">隐患提报详情</h3>
+                        <div class="flex gap-2">
+                            <button onclick="addColumn('hazard')" class="btn-secondary px-3 py-1 rounded text-xs">+ 添加列</button>
+                            <button onclick="addRow('hazard')" class="btn-secondary px-3 py-1 rounded text-xs">+ 添加行</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="data-table w-full text-sm">
+                            <thead id="hazardTableHead"><tr>
+                                <th class="px-3 py-2 text-left rounded-tl-lg">维保单位</th>
+                                <th class="px-3 py-2 text-center">隐患总数</th>
+                                <th class="px-3 py-2 text-center">I级隐患</th>
+                                <th class="px-3 py-2 text-center">提报率</th>
+                                <th class="px-3 py-2 text-center rounded-tr-lg">操作</th>
+                            </tr></thead>
+                            <tbody id="hazardTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="mt-3 text-sm text-slate-600 bg-blue-50 rounded-lg p-3 border border-blue-100">
+                        <p class="editable-cell" contenteditable="true"><strong>总结：</strong>奥的斯电梯班组和三菱电梯班组在I级隐患提报方面表现突出；康力电梯班组需制定切实有效的提报措施，提高隐患发现能力。</p>
+                    </div>
+                </div>
+                <div class="glass-panel rounded-xl p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="section-title text-base font-semibold text-slate-800">应急演练情况</h3>
+                        <div class="flex gap-2">
+                            <button onclick="addColumn('drill')" class="btn-secondary px-3 py-1 rounded text-xs">+ 添加列</button>
+                            <button onclick="addRow('drill')" class="btn-secondary px-3 py-1 rounded text-xs">+ 添加行</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="data-table w-full text-sm">
+                            <thead id="drillTableHead"><tr>
+                                <th class="px-3 py-2 text-left rounded-tl-lg">日期</th>
+                                <th class="px-3 py-2 text-left">地点</th>
+                                <th class="px-3 py-2 text-left">演练类型</th>
+                                <th class="px-3 py-2 text-left">好的方面</th>
+                                <th class="px-3 py-2 text-left">存在问题</th>
+                                <th class="px-3 py-2 text-center rounded-tr-lg">操作</th>
+                            </tr></thead>
+                            <tbody id="drillTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+    </main>
+
+    <script>
+        /* ===== 数据存储 ===== */
+        Chart.register(ChartDataLabels);
+        var appData = {
+            companies: [
+                { line: "1号线", name: "迅达电梯", score: 89 },
+                { line: "1号线", name: "奥的斯电梯", score: 104 },
+                { line: "1号线", name: "三菱电梯", score: 97 },
+                { line: "6号线", name: "康力电梯", score: 98 },
+                { line: "西海岸快线", name: "蒂升电梯", score: 102 }
+            ],
+            routine: [
+                { type: "常规类指标", name: "自动扶梯可靠度", company: "迅达电梯", target1: 4.16, target2: 23.74, month: 0, year: 0, ratio1: "0", ratio2: "23.5%", status: "/" },
+                { type: "常规类指标", name: "自动扶梯可靠度", company: "奥的斯电梯", target1: 4.52, target2: 20.80, month: 0, year: 6.83, ratio1: "32.8%", ratio2: "23.5%", status: "/" },
+                { type: "常规类指标", name: "自动扶梯可靠度", company: "三菱电梯", target1: 5.58, target2: 25.66, month: 0, year: 0, ratio1: "0", ratio2: "23.5%", status: "/" },
+                { type: "常规类指标", name: "自动扶梯可靠度", company: "康力电梯", target1: 5.64, target2: 25.95, month: 0, year: 0, ratio1: "0", ratio2: "23.5%", status: "/" },
+                { type: "常规类指标", name: "自动扶梯可靠度", company: "蒂升电梯", target1: 8.21, target2: 37.76, month: 0, year: 0, ratio1: "0", ratio2: "23.5%", status: "/" },
+                { type: "常规类指标", name: "垂直电梯可靠度", company: "迅达电梯", target1: 0.99, target2: 9.7, month: 0, year: 0, ratio1: "0", ratio2: "72.8%", status: "/" },
+                { type: "常规类指标", name: "垂直电梯可靠度", company: "奥的斯电梯", target1: 0.72, target2: 7.09, month: 0, year: 0, ratio1: "0", ratio2: "72.8%", status: "/" },
+                { type: "常规类指标", name: "垂直电梯可靠度", company: "三菱电梯", target1: 1.02, target2: 10, month: 0, year: 4.27, ratio1: "42.7%", ratio2: "72.8%", status: "/" },
+                { type: "常规类指标", name: "垂直电梯可靠度", company: "康力电梯", target1: 1.75, target2: 17.09, month: 0, year: 0, ratio1: "0", ratio2: "72.8%", status: "/" },
+                { type: "常规类指标", name: "垂直电梯可靠度", company: "蒂升电梯", target1: 1.38, target2: 13.52, month: 0, year: 0, ratio1: "0", ratio2: "72.8%", status: "/" }
+            ],
+            lean: [
+                { type: "精益类指标", name: "扶梯服务时间占比", company: "迅达电梯", target: 27.42, month: 0, year: 1.42, ratio: "5.18%", status: "/" },
+                { type: "精益类指标", name: "扶梯服务时间占比", company: "奥的斯电梯", target: 24.02, month: 2.27, year: 9.58, ratio: "39.88%", status: "/" },
+                { type: "精益类指标", name: "扶梯服务时间占比", company: "三菱电梯", target: 29.63, month: 6.46, year: 8, ratio: "27.00%", status: "/" },
+                { type: "精益类指标", name: "扶梯服务时间占比", company: "康力电梯", target: 29.98, month: 0, year: 0.08, ratio: "0.27%", status: "/" },
+                { type: "精益类指标", name: "扶梯服务时间占比", company: "蒂升电梯", target: 43.62, month: 0.24, year: 2.63, ratio: "6.03%", status: "/" },
+                { type: "精益类指标", name: "垂直电梯服务时间占比", company: "迅达电梯", target: 10.66, month: 0, year: 0, ratio: "0", status: "/" },
+                { type: "精益类指标", name: "垂直电梯服务时间占比", company: "奥的斯电梯", target: 7.8, month: 0, year: 0, ratio: "0", status: "/" },
+                { type: "精益类指标", name: "垂直电梯服务时间占比", company: "三菱电梯", target: 11.03, month: 0, year: 8.9, ratio: "80.6%", status: "约谈后方领导" },
+                { type: "精益类指标", name: "垂直电梯服务时间占比", company: "康力电梯", target: 18.85, month: 0, year: 0.58, ratio: "3.07%", status: "/" },
+                { type: "精益类指标", name: "垂直电梯服务时间占比", company: "蒂升电梯", target: 14.95, month: 0, year: 0, ratio: "0", status: "/" }
+            ],
+            risk: [
+                { type: "风控类指标", name: "电梯困人率", company: "迅达电梯", target: 2, month: 0, year: 0, ratio: "0", status: "/" },
+                { type: "风控类指标", name: "电梯困人率", company: "奥的斯电梯", target: 1, month: 0, year: 0, ratio: "0", status: "/" },
+                { type: "风控类指标", name: "电梯困人率", company: "三菱电梯", target: 2, month: 0, year: 2, ratio: "100%", status: "加倍考核" },
+                { type: "风控类指标", name: "电梯困人率", company: "康力电梯", target: 2, month: 0, year: 0, ratio: "0", status: "/" },
+                { type: "风控类指标", name: "电梯困人率", company: "蒂升电梯", target: 1, month: 0, year: 0, ratio: "0", status: "/" }
+            ],
+            inspection: [
+                { company: "迅达电梯", station: "南岭站站内扶梯", good: "无漏项", problem: "未携带最新检修项点保养卡" },
+                { company: "奥的斯电梯", station: "中山路B口扶梯", good: "三人参与保养，无漏项", problem: "保养时长为30分钟，保养期间有人坐在台阶10分钟左右" },
+                { company: "三菱电梯", station: "南北屯B口扶梯", good: "携带并按照检修项点卡进行检查、无漏项", problem: "拆卸梯级后用快车检修" },
+                { company: "康力电梯", station: "山王河站内扶梯", good: "无", problem: "下机房仅打开，未进入检查；未携带最新检修项点保养卡" },
+                { company: "蒂升电梯", station: "辛屯站站内扶梯", good: "无漏项", problem: "未携带最新检修项点保养卡" },
+                { company: "蒂升电梯", station: "董家口火车站站内扶梯", good: "无漏项", problem: "未携带最新检修项点保养卡" }
+            ],
+            innovation: [
+                { company: "迅达电梯", count: 0 },
+                { company: "奥的斯电梯", count: 1 },
+                { company: "三菱电梯", count: 0 },
+                { company: "康力电梯", count: 0 },
+                { company: "蒂升电梯", count: 0 }
+            ],
+            hazard: [
+                { company: "迅达电梯", total: 8, level1: 2, rate: "30.77%" },
+                { company: "奥的斯电梯", total: 16, level1: 5, rate: "31.25%" },
+                { company: "三菱电梯", total: 12, level1: 4, rate: "33.33%" },
+                { company: "康力电梯", total: 2, level1: 1, rate: "50.00%" },
+                { company: "蒂升电梯", total: 15, level1: 2, rate: "13.33%" }
+            ],
+            drill: [
+                { date: "4月30日", location: "1号线凤岗路站", type: "电梯困人盲演拉练", good: "迅达电梯保障人员到场响应速度快", problem: "信息报送流程落实不到位；救援流程口述不准确；支援流程不掌握" }
+            ],
+            faultColumns: [
+                { key: "company", label: "维保单位" },
+                { key: "faultType", label: "故障类型" },
+                { key: "count", label: "故障次数" },
+                { key: "location", label: "发生地点" },
+                { key: "status", label: "处理状态" }
+            ],
+            fault: [
+                { company: "迅达电梯", faultType: "卡衣角", count: "7", location: "下行扶梯出口", status: "处理中" },
+                { company: "奥的斯电梯", faultType: "卡衣角", count: "1", location: "下行扶梯出口", status: "已处理" },
+                { company: "康力电梯", faultType: "卡衣角", count: "1", location: "下行扶梯出口", status: "已处理" },
+                { company: "三菱电梯", faultType: "电机异味", count: "1", location: "石油大学站D口", status: "已处理" }
+            ],
+            inspectionColumns: [
+                { key: "company", label: "委外单位" },
+                { key: "station", label: "抽查站点" },
+                { key: "good", label: "好的方面" },
+                { key: "problem", label: "存在问题" }
+            ],
+            innovationColumns: [
+                { key: "company", label: "维保单位" },
+                { key: "count", label: "创新项目数" }
+            ],
+            hazardColumns: [
+                { key: "company", label: "维保单位" },
+                { key: "total", label: "隐患总数" },
+                { key: "level1", label: "I级隐患" },
+                { key: "rate", label: "提报率" }
+            ],
+            drillColumns: [
+                { key: "date", label: "日期" },
+                { key: "location", label: "地点" },
+                { key: "type", label: "演练类型" },
+                { key: "good", label: "好的方面" },
+                { key: "problem", label: "存在问题" }
+            ],
+            routineColumns: [
+                { key: "type", label: "指标类型" },
+                { key: "name", label: "指标名称" },
+                { key: "company", label: "维保单位" },
+                { key: "target1", label: "一流目标" },
+                { key: "target2", label: "卓越目标" },
+                { key: "month", label: "本月消耗" },
+                { key: "year", label: "年度消耗" },
+                { key: "ratio1", label: "卓越占比" },
+                { key: "ratio2", label: "一流占比" },
+                { key: "status", label: "预警" }
+            ],
+            leanColumns: [
+                { key: "type", label: "指标类型" },
+                { key: "name", label: "指标名称" },
+                { key: "company", label: "维保单位" },
+                { key: "target", label: "目标值" },
+                { key: "month", label: "本月消耗" },
+                { key: "year", label: "年度消耗" },
+                { key: "ratio", label: "年度占比" },
+                { key: "status", label: "预警" }
+            ],
+            riskColumns: [
+                { key: "type", label: "指标类型" },
+                { key: "name", label: "指标名称" },
+                { key: "company", label: "维保单位" },
+                { key: "target", label: "目标值" },
+                { key: "month", label: "本月消耗" },
+                { key: "year", label: "年度消耗" },
+                { key: "ratio", label: "年度占比" },
+                { key: "status", label: "预警" }
+            ],
+            overviewColumns: [
+                { key: "name", label: "维保单位" },
+                { key: "line", label: "线路" },
+                { key: "score", label: "月度赋分" },
+                { key: "esc", label: "扶梯可靠度<br><span class=\"text-xs opacity-60\">年消耗/目标</span>" },
+                { key: "ele", label: "垂直电梯可靠度<br><span class=\"text-xs opacity-60\">年消耗/目标</span>" },
+                { key: "leanEsc", label: "扶梯服务时间<br><span class=\"text-xs opacity-60\">年占比</span>" },
+                { key: "leanEle", label: "垂直电梯服务时间<br><span class=\"text-xs opacity-60\">年占比</span>" },
+                { key: "risk", label: "困人率<br><span class=\"text-xs opacity-60\">年消耗/目标</span>" },
+                { key: "warning", label: "预警" }
+            ],
+            companyColumns: [
+                { key: "name", label: "维保单位" },
+                { key: "line", label: "线路" },
+                { key: "score", label: "月度赋分" },
+                { key: "routineEsc", label: "扶梯可靠度<br>年消耗" },
+                { key: "routineEle", label: "垂直电梯可靠度<br>年消耗" },
+                { key: "leanEsc", label: "扶梯服务时间<br>年占比" },
+                { key: "leanEle", label: "垂直电梯服务时间<br>年占比" },
+                { key: "risk", label: "困人率<br>年消耗" },
+                { key: "compScore", label: "综合评分" }
+            ]
+        };
+
+        var charts = {};
+
+        /* ===== 文本编辑工具栏 ===== */
+        var currentEditableElement = null;
+
+        function getToolbar() {
+            return document.getElementById('textEditorToolbar');
+        }
+
+        function execEditorCommand(command, value) {
+            if (!currentEditableElement) return;
+            var selection = window.getSelection();
+            var range = selection.getRangeAt(0);
+            if (range.collapsed) {
+                // 如果没有选中文本，对整个元素应用样式
+                applyStyleToElement(currentEditableElement, command, value);
+            } else {
+                // 如果有选中文本，对选中部分应用样式
+                var span = document.createElement('span');
+                applyStyleToSpan(span, command, value);
+                try {
+                    range.surroundContents(span);
+                } catch (e) {
+                    // 如果选区跨越多个节点，使用execCommand作为回退
+                    document.execCommand(command, false, value);
+                }
+            }
+            currentEditableElement.focus();
+        }
+
+        function applyStyleToElement(element, command, value) {
+            switch (command) {
+                case 'fontSize':
+                    var sizes = { '1': '12px', '2': '14px', '3': '16px', '4': '18px', '5': '20px', '6': '24px', '7': '32px' };
+                    element.style.fontSize = sizes[value] || value;
+                    break;
+                case 'foreColor':
+                    element.style.color = value;
+                    break;
+                case 'hiliteColor':
+                    element.style.backgroundColor = value;
+                    break;
+                case 'justifyLeft':
+                    element.style.textAlign = 'left';
+                    break;
+                case 'justifyCenter':
+                    element.style.textAlign = 'center';
+                    break;
+                case 'justifyRight':
+                    element.style.textAlign = 'right';
+                    break;
+                case 'bold':
+                    element.style.fontWeight = element.style.fontWeight === 'bold' ? 'normal' : 'bold';
+                    break;
+                case 'italic':
+                    element.style.fontStyle = element.style.fontStyle === 'italic' ? 'normal' : 'italic';
+                    break;
+                case 'underline':
+                    element.style.textDecoration = element.style.textDecoration === 'underline' ? 'none' : 'underline';
+                    break;
+            }
+        }
+
+        function applyStyleToSpan(span, command, value) {
+            switch (command) {
+                case 'fontSize':
+                    var sizes = { '1': '12px', '2': '14px', '3': '16px', '4': '18px', '5': '20px', '6': '24px', '7': '32px' };
+                    span.style.fontSize = sizes[value] || value;
+                    break;
+                case 'foreColor':
+                    span.style.color = value;
+                    break;
+                case 'hiliteColor':
+                    span.style.backgroundColor = value;
+                    break;
+                case 'justifyLeft':
+                    span.style.textAlign = 'left';
+                    break;
+                case 'justifyCenter':
+                    span.style.textAlign = 'center';
+                    break;
+                case 'justifyRight':
+                    span.style.textAlign = 'right';
+                    break;
+                case 'bold':
+                    span.style.fontWeight = 'bold';
+                    break;
+                case 'italic':
+                    span.style.fontStyle = 'italic';
+                    break;
+                case 'underline':
+                    span.style.textDecoration = 'underline';
+                    break;
+            }
+        }
+
+        document.addEventListener('focusin', function(e) {
+            if (e.target.getAttribute('contenteditable') === 'true') {
+                currentEditableElement = e.target;
+                var tb = getToolbar();
+                if (tb) tb.classList.add('active');
+            }
+        });
+
+        document.addEventListener('focusout', function(e) {
+            setTimeout(function() {
+                if (!document.activeElement || document.activeElement.getAttribute('contenteditable') !== 'true') {
+                    var tb = getToolbar();
+                    if (tb && !tb.contains(document.activeElement)) {
+                        tb.classList.remove('active');
+                        currentEditableElement = null;
+                    }
+                }
+            }, 100);
+        });
+
+        document.addEventListener("DOMContentLoaded", function() {
+            renderAllTables();
+            initCharts();
+            updateKeyMetrics();
+        });
+
+        /* ===== 标签页切换 ===== */
+        function switchTab(tabName) {
+            currentTabId = tabName;
+            var contents = document.querySelectorAll(".tab-content");
+            for (var i = 0; i < contents.length; i++) {
+                contents[i].classList.add("hidden");
+            }
+            var contentEl = document.getElementById("content-" + tabName);
+            if (contentEl) contentEl.classList.remove("hidden");
+
+            var tabs = document.querySelectorAll(".nav-tab");
+            for (var j = 0; j < tabs.length; j++) {
+                tabs[j].classList.remove("active");
+                tabs[j].classList.add("text-slate-500");
+            }
+            var tabEl = document.getElementById("tab-" + tabName);
+            if (tabEl) {
+                tabEl.classList.add("active");
+                tabEl.classList.remove("text-slate-500");
+            }
+
+            setTimeout(function() {
+                if (tabName === "routine" && !charts.routine) renderRoutineChart();
+                if (tabName === "lean" && !charts.lean) renderLeanChart();
+                if (tabName === "risk" && !charts.risk) renderRiskChart();
+                if (tabName === "fault" && !charts.faultCompany) renderFaultCharts();
+                if (tabName === "safety" && !charts.safetyCheck) renderSafetyCharts();
+                if (tabName === "company" && !charts.companyRadar) renderCompanyCharts();
+            }, 100);
+        }
+
+        /* ===== 标签页管理 ===== */
+        var customTabs = [];
+        var currentTabId = 'overview';
+
+        function addNewTab() {
+            var tabName = prompt("请输入新标签页名称：");
+            if (!tabName || !tabName.trim()) return;
+            tabName = tabName.trim();
+            
+            var tabId = 'custom_' + Date.now();
+            customTabs.push({ id: tabId, name: tabName });
+            
+            // 创建导航按钮
+            var navContainer = document.getElementById('navTabsContainer');
+            var newTabBtn = document.createElement('button');
+            newTabBtn.id = 'tab-' + tabId;
+            newTabBtn.className = 'nav-tab px-4 py-2 rounded-lg text-sm font-medium text-slate-500 hover:text-slate-800 whitespace-nowrap';
+            newTabBtn.textContent = tabName;
+            newTabBtn.onclick = function() { switchTab(tabId); };
+            navContainer.appendChild(newTabBtn);
+            
+            // 创建内容区域
+            var contentDiv = document.createElement('div');
+            contentDiv.id = 'content-' + tabId;
+            contentDiv.className = 'tab-content hidden fade-in';
+            contentDiv.innerHTML = '<div class="glass-panel rounded-xl p-5 mb-4"><div class="flex items-center justify-between mb-3"><h3 class="section-title text-base font-semibold text-slate-800">' + tabName + '</h3><div class="flex gap-2"><button onclick="addColumn(\'' + tabId + '\')" class="btn-secondary px-3 py-1 rounded text-xs">+ 添加列</button><button onclick="addRow(\'' + tabId + '\')" class="btn-secondary px-3 py-1 rounded text-xs">+ 添加行</button></div></div><div class="overflow-x-auto"><table class="data-table w-full text-sm"><thead id="' + tabId + 'TableHead"><tr><th class="px-3 py-2 text-left rounded-tl-lg">名称</th><th class="px-3 py-2 text-center">数值</th><th class="px-3 py-2 text-center rounded-tr-lg">操作</th></tr></thead><tbody id="' + tabId + 'TableBody"></tbody></table></div></div>';
+            
+            // 插入到页面中（在最后一个tab-content后面）
+            var allContents = document.querySelectorAll('.tab-content');
+            var lastContent = allContents[allContents.length - 1];
+            lastContent.parentNode.insertBefore(contentDiv, lastContent.nextSibling);
+            
+            // 初始化数据
+            appData[tabId] = [{ name: '示例数据', value: 0 }];
+            appData[tabId + 'Columns'] = [{ key: 'name', label: '名称' }, { key: 'value', label: '数值' }];
+            
+            // 切换到新标签页
+            switchTab(tabId);
+        }
+
+        function deleteCurrentTab() {
+            if (currentTabId === 'overview') {
+                alert('总览看板为默认标签页，不能删除！');
+                return;
+            }
+            
+            if (!confirm('确定要删除当前标签页"' + document.getElementById('tab-' + currentTabId).textContent + '"吗？')) return;
+            
+            // 删除导航按钮
+            var tabBtn = document.getElementById('tab-' + currentTabId);
+            if (tabBtn) tabBtn.remove();
+            
+            // 删除内容区域
+            var contentDiv = document.getElementById('content-' + currentTabId);
+            if (contentDiv) contentDiv.remove();
+            
+            // 从自定义标签列表中移除
+            customTabs = customTabs.filter(function(t) { return t.id !== currentTabId; });
+            
+            // 切换到总览看板
+            switchTab('overview');
+        }
+
+        /* ===== 表格渲染 ===== */
+        function renderAllTables() {
+            renderRoutineTable();
+            renderLeanTable();
+            renderRiskTable();
+            renderFaultTable();
+            renderInspectionTable();
+            renderHazardTable();
+            renderDrillTable();
+        }
+
+        function renderFaultTable() {
+            var columns = appData.faultColumns;
+            var data = appData.fault;
+            var headEl = document.getElementById('faultTableHead');
+            var bodyEl = document.getElementById('faultTableBody');
+            if (!headEl || !bodyEl) return;
+            var headHtml = "<tr>";
+            for (var c = 0; c < columns.length; c++) {
+                var isFirst = c === 0;
+                var isLeft = c === 0;
+                var thClass = "px-3 py-2 " + (isFirst ? "text-left rounded-tl-lg" : (isLeft ? "text-left" : "text-center"));
+                headHtml += "<th class='" + thClass + "'>" + columns[c].label + "<button onclick='handleDeleteColumn(event,\"fault\"," + c + ")' class='ml-1 text-red-400 hover:text-red-300'><svg class='w-3.5 h-3.5' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 18L18 6M6 6l12 12'/></svg></button></th>";
+            }
+            headHtml += "<th class='px-3 py-2 text-center rounded-tr-lg'>操作</th></tr>";
+            headEl.innerHTML = headHtml;
+            var html = "";
+            for (var i = 0; i < data.length; i++) {
+                html += "<tr class='hover:bg-white/5 transition-colors'>";
+                for (var c2 = 0; c2 < columns.length; c2++) {
+                    var key = columns[c2].key;
+                    var val = data[i][key] || "";
+                    var tdClass = c2 === 0 ? "text-left" : "text-center";
+                    html += "<td class='px-3 py-2 text-slate-800 " + tdClass + " editable-cell' contenteditable='true' onblur='updateData(\"fault\"," + i + ",\"" + key + "\",this.innerText)'>" + val + "</td>";
+                }
+                html += "<td class='px-3 py-2 text-center'><button onclick='deleteRow(\"fault\"," + i + ")' class='text-red-400 hover:text-red-300 transition-colors'><svg class='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'/></svg></button></td>";
+                html += "</tr>";
+            }
+            bodyEl.innerHTML = html;
+        }
+
+        function renderInnovationTable() {
+            var thead = document.getElementById("innovationTableHead");
+            var tbody = document.getElementById("innovationTableBody");
+            var columns = appData.innovationColumns;
+            var headHtml = "<tr>";
+            for (var c = 0; c < columns.length; c++) {
+                var isFirst = c === 0;
+                var thClass = "px-3 py-2 " + (isFirst ? "text-left rounded-tl-lg" : "text-center");
+                headHtml += "<th class='" + thClass + "'>" + columns[c].label + "<button onclick='handleDeleteColumn(event,\"innovation\"," + c + ")' class='ml-1 text-red-400 hover:text-red-300'><svg class='w-3.5 h-3.5' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 18L18 6M6 6l12 12'/></svg></button></th>";
+            }
+            headHtml += "<th class='px-3 py-2 text-center rounded-tr-lg'>操作</th></tr>";
+            thead.innerHTML = headHtml;
+
+            var html = "";
+            for (var idx = 0; idx < appData.innovation.length; idx++) {
+                var row = appData.innovation[idx];
+                html += "<tr>";
+                for (var c2 = 0; c2 < columns.length; c2++) {
+                    var key = columns[c2].key;
+                    var val = row[key] !== undefined ? row[key] : "";
+                    var tdClass = c2 === 0 ? "text-left" : "text-center";
+                    html += "<td class='px-3 py-2 text-slate-800 " + tdClass + " editable-cell' contenteditable='true' onblur='updateData(\"innovation\"," + idx + ",\"" + key + "\",this.innerText)'>" + val + "</td>";
+                }
+                html += "<td class='px-3 py-2 text-center'><button onclick='deleteRow(\"innovation\"," + idx + ")' class='text-red-400 hover:text-red-300'><svg class='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'/></svg></button></td>"
+                    + "</tr>";
+            }
+            tbody.innerHTML = html;
+        }
+
+        function updateInnovation(index, value) {
+            if (appData.innovation[index]) {
+                appData.innovation[index].count = isNaN(value) ? value : parseFloat(value);
+                renderInnovationTable();
+                refreshCharts();
+            }
+        }
+
+        function renderOverviewTable() {
+            var thead = document.getElementById("overviewTableHead");
+            var tbody = document.getElementById("overviewTableBody");
+            var columns = appData.overviewColumns;
+            
+            // Generate dynamic table header with delete column buttons
+            var headHtml = "<tr>";
+            for (var c = 0; c < columns.length; c++) {
+                var isFirst = c === 0;
+                var isLeft = c === 0 || c === 1;
+                var thClass = "px-3 py-2 " + (isFirst ? "text-left rounded-tl-lg" : (isLeft ? "text-left" : "text-center"));
+                // Handle HTML labels (like <br> tags)
+                var labelHtml = columns[c].label;
+                headHtml += "<th class='" + thClass + "'>" + labelHtml + "<button onclick='handleDeleteColumn(event,\"overview\"," + c + ")' class='ml-1 text-red-400 hover:text-red-300'><svg class='w-3.5 h-3.5' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 18L18 6M6 6l12 12'/></svg></button></th>";
+            }
+            headHtml += "<th class='px-3 py-2 text-center rounded-tr-lg'>操作</th></tr>";
+            thead.innerHTML = headHtml;
+            
+            // Generate dynamic table body
+            var html = "";
+            for (var idx = 0; idx < appData.companies.length; idx++) {
+                var comp = appData.companies[idx];
+                var company = comp.name.replace(/（.*?）有限公司.*?分公司/, "").replace(/有限公司.*?分公司/, "").replace(/股份.*?分公司/, "");
+                if (!company) company = comp.name;
+                var line = comp.line;
+                var monthScore = comp.score;
+                var routineEsc = appData.routine.find(function(r) { return r.company === company && r.name.indexOf("扶梯") >= 0; });
+                var routineEle = appData.routine.find(function(r) { return r.company === company && r.name.indexOf("垂直") >= 0; });
+                var leanEsc = appData.lean.find(function(l) { return l.company === company && l.name.indexOf("扶梯") >= 0; });
+                var leanEle = appData.lean.find(function(l) { return l.company === company && l.name.indexOf("垂直") >= 0; });
+                var riskItem = appData.risk.find(function(r) { return r.company === company; });
+                var warnings = [];
+                if (leanEle && leanEle.status !== "/") warnings.push(leanEle.status);
+                if (riskItem && riskItem.status !== "/") warnings.push(riskItem.status);
+
+                var escVal = routineEsc ? (routineEsc.year + "/" + routineEsc.target2) : "-";
+                var escPct = routineEsc ? Math.min((routineEsc.year / routineEsc.target2) * 100, 100) : 0;
+                var eleVal = routineEle ? (routineEle.year + "/" + routineEle.target2) : "-";
+                var elePct = routineEle ? Math.min((routineEle.year / routineEle.target2) * 100, 100) : 0;
+                var leanEscClass = (leanEsc && parseFloat(leanEsc.ratio) > 50) ? "text-red-400" : "text-emerald-400";
+                var leanEleClass = (leanEle && parseFloat(leanEle.ratio) > 50) ? "text-red-400" : "text-emerald-400";
+                var leanEscVal = leanEsc ? leanEsc.ratio : "-";
+                var leanEleVal = leanEle ? leanEle.ratio : "-";
+                var riskVal = riskItem ? (riskItem.year + "/" + riskItem.target) : "-";
+                var riskPct = riskItem ? Math.min((riskItem.year / riskItem.target) * 100, 100) : 0;
+                var riskBarClass = (riskItem && riskItem.year >= riskItem.target) ? "bg-red-500" : "bg-emerald-500";
+                var warnHtml = warnings.length > 0
+                    ? "<span class='status-badge status-danger'>" + warnings.join(", ") + "</span>"
+                    : "<span class='status-badge status-normal'>正常</span>";
+
+                html += "<tr>";
+                for (var c2 = 0; c2 < columns.length; c2++) {
+                    var key = columns[c2].key;
+                    var val = "";
+                    var tdClass = c2 === 0 ? "text-left" : (c2 === 1 ? "text-left" : "text-center");
+                    if (key === "name") val = company;
+                    else if (key === "line") val = line;
+                    else if (key === "score") val = monthScore;
+                    else if (key === "esc") val = escVal;
+                    else if (key === "ele") val = eleVal;
+                    else if (key === "leanEsc") val = leanEscVal;
+                    else if (key === "leanEle") val = leanEleVal;
+                    else if (key === "risk") val = riskVal;
+                    else if (key === "warning") val = warnHtml;
+                    else val = comp[key] !== undefined ? comp[key] : "";
+                    html += "<td class='px-3 py-2 text-slate-800 " + tdClass + " editable-cell' contenteditable='true' onblur='updateOverviewField(" + idx + ",\"" + key + "\",this.innerText)'>" + val + "</td>";
+                }
+                html += "<td class='px-3 py-2 text-center'><button onclick='deleteRow(\"overview\"," + idx + ")' class='text-red-400 hover:text-red-300'><svg class='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'/></svg></button></td></tr>";
+            }
+            tbody.innerHTML = html;
+        }
+
+        function updateScore(index, value) {
+            if (appData.companies[index]) {
+                appData.companies[index].score = isNaN(value) ? value : parseFloat(value);
+                renderAllTables();
+                refreshCharts();
+            }
+        }
+
+        function updateOverviewField(index, field, value) {
+            if (appData.companies[index]) {
+                appData.companies[index][field] = value;
+                renderAllTables();
+                refreshCharts();
+            }
+        }
+
+        function updateCompanyField(index, field, value) {
+            if (appData.companies[index]) {
+                appData.companies[index][field] = isNaN(value) ? value : parseFloat(value);
+                renderAllTables();
+                refreshCharts();
+            }
+        }
+
+        function updateIssueTitle(index, value) {
+            // 典型问题通报标题更新（存储在内存中）
+            console.log("Issue " + index + " title updated: " + value);
+        }
+
+        function updateIssueDesc(index, value) {
+            // 典型问题通报描述更新（存储在内存中）
+            console.log("Issue " + index + " desc updated: " + value);
+        }
+
+        function renderRoutineTable() {
+            var thead = document.getElementById("routineTableHead");
+            var tbody = document.getElementById("routineTableBody");
+            var columns = appData.routineColumns;
+            
+            // Generate dynamic table header with delete column buttons
+            var headHtml = "<tr>";
+            for (var c = 0; c < columns.length; c++) {
+                var isFirst = c === 0;
+                var isLeft = c === 0 || c === 1 || c === 2; // type, name, company columns are left-aligned
+                var thClass = "px-3 py-2 " + (isFirst ? "text-left rounded-tl-lg" : (isLeft ? "text-left" : "text-center"));
+                headHtml += "<th class='" + thClass + "'>" + columns[c].label + "<button onclick='handleDeleteColumn(event,\"routine\"," + c + ")' class='ml-1 text-red-400 hover:text-red-300'><svg class='w-3.5 h-3.5' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 18L18 6M6 6l12 12'/></svg></button></th>";
+            }
+            headHtml += "<th class='px-3 py-2 text-center rounded-tr-lg'>操作</th></tr>";
+            thead.innerHTML = headHtml;
+            
+            // Generate dynamic table body
+            var html = "";
+            var typeRowspan = {}, nameRowspan = {}, ratio2Rowspan = {};
+            for (var idx = 0; idx < appData.routine.length; idx++) {
+                var row = appData.routine[idx];
+                if (!typeRowspan[row.type]) typeRowspan[row.type] = 0;
+                typeRowspan[row.type]++;
+                if (!nameRowspan[row.type + "_" + row.name]) nameRowspan[row.type + "_" + row.name] = 0;
+                nameRowspan[row.type + "_" + row.name]++;
+                var ratio2Key = row.type + "_" + row.name + "_" + row.ratio2;
+                if (!ratio2Rowspan[ratio2Key]) ratio2Rowspan[ratio2Key] = 0;
+                ratio2Rowspan[ratio2Key]++;
+            }
+            var typeShown = {}, nameShown = {}, ratio2Shown = {};
+            for (var idx = 0; idx < appData.routine.length; idx++) {
+                var row = appData.routine[idx];
+                var statusHtml = row.status === "/"
+                    ? "<span class='status-badge status-normal'>正常</span>"
+                    : "<span class='status-badge status-warning'>" + row.status + "</span>";
+                html += "<tr>";
+                for (var c2 = 0; c2 < columns.length; c2++) {
+                    var key = columns[c2].key;
+                    var val = row[key] !== undefined ? row[key] : "";
+                    if (key === "type") {
+                        if (!typeShown[row.type]) {
+                            typeShown[row.type] = true;
+                            html += "<td class='px-3 py-2 text-left text-slate-600 editable-cell' contenteditable='true' onblur='updateData(\"routine\"," + idx + ",\"" + key + "\",this.innerText)' rowspan='" + typeRowspan[row.type] + "'>" + val + "</td>";
+                        } else {
+                            html += "<td style='display:none;'></td>";
+                        }
+                    } else if (key === "name") {
+                        var nameKey = row.type + "_" + row.name;
+                        if (!nameShown[nameKey]) {
+                            nameShown[nameKey] = true;
+                            html += "<td class='px-3 py-2 text-left text-slate-600 editable-cell' contenteditable='true' onblur='updateData(\"routine\"," + idx + ",\"" + key + "\",this.innerText)' rowspan='" + nameRowspan[nameKey] + "'>" + val + "</td>";
+                        } else {
+                            html += "<td style='display:none;'></td>";
+                        }
+                    } else if (key === "ratio2") {
+                        var ratio2Key = row.type + "_" + row.name + "_" + row.ratio2;
+                        if (!ratio2Shown[ratio2Key]) {
+                            ratio2Shown[ratio2Key] = true;
+                            html += "<td class='px-3 py-2 text-center text-slate-600 editable-cell' contenteditable='true' onblur='updateData(\"routine\"," + idx + ",\"" + key + "\",this.innerText)' rowspan='" + ratio2Rowspan[ratio2Key] + "'>" + val + "</td>";
+                        } else {
+                            html += "<td style='display:none;'></td>";
+                        }
+                    } else {
+                        var cellClass = "px-3 py-2 text-left text-slate-800 editable-cell' contenteditable='true' onblur='updateData(\"routine\"," + idx + ",\"" + key + "\",this.innerText)";
+                        if (key === "company") cellClass = "px-3 py-2 text-left text-slate-600 editable-cell' contenteditable='true' onblur='updateData(\"routine\"," + idx + ",\"" + key + "\",this.innerText)";
+                        if (key === "target1" || key === "target2") cellClass = "px-3 py-2 text-center text-slate-600 editable-cell' contenteditable='true' onblur='updateData(\"routine\"," + idx + ",\"" + key + "\",this.innerText)";
+                        if (key === "month" || key === "year") {
+                            var isHigh = parseFloat(val) > 0;
+                            cellClass = "px-3 py-2 text-center " + (isHigh ? "text-red-400 font-bold" : "text-slate-800") + " editable-cell' contenteditable='true' onblur='updateData(\"routine\"," + idx + ",\"" + key + "\",this.innerText)";
+                        }
+                        if (key === "ratio1") {
+                            var ratioVal = parseFloat(val);
+                            cellClass = "px-3 py-2 text-center " + (ratioVal > 30 ? "text-red-400 font-bold" : "text-slate-600") + " editable-cell' contenteditable='true' onblur='updateData(\"routine\"," + idx + ",\"" + key + "\",this.innerText)";
+                        }
+                        if (key === "status") cellClass = "px-3 py-2 text-center text-slate-800 editable-cell' contenteditable='true' onblur='updateData(\"routine\"," + idx + ",\"" + key + "\",this.innerText)";
+                        html += "<td class='" + cellClass + "'>" + val + "</td>";
+                    }
+                }
+                html += "<td class='px-3 py-2 text-center'><button onclick='deleteRow(\"routine\"," + idx + ")' class='text-red-400 hover:text-red-300'><svg class='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'/></svg></button></td></tr>";
+            }
+            tbody.innerHTML = html;
+        }
+
+        function renderLeanTable() {
+            var thead = document.getElementById("leanTableHead");
+            var tbody = document.getElementById("leanTableBody");
+            var columns = appData.leanColumns;
+            
+            // Generate dynamic table header with delete column buttons
+            var headHtml = "<tr>";
+            for (var c = 0; c < columns.length; c++) {
+                var isFirst = c === 0;
+                var isLeft = c === 0 || c === 1 || c === 2; // type, name, company columns are left-aligned
+                var thClass = "px-3 py-2 " + (isFirst ? "text-left rounded-tl-lg" : (isLeft ? "text-left" : "text-center"));
+                headHtml += "<th class='" + thClass + "'>" + columns[c].label + "<button onclick='handleDeleteColumn(event,\"lean\"," + c + ")' class='ml-1 text-red-400 hover:text-red-300'><svg class='w-3.5 h-3.5' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 18L18 6M6 6l12 12'/></svg></button></th>";
+            }
+            headHtml += "<th class='px-3 py-2 text-center rounded-tr-lg'>操作</th></tr>";
+            thead.innerHTML = headHtml;
+            
+            // Generate dynamic table body
+            var html = "";
+            var typeRowspan = {}, nameRowspan = {};
+            for (var idx = 0; idx < appData.lean.length; idx++) {
+                var row = appData.lean[idx];
+                if (!typeRowspan[row.type]) typeRowspan[row.type] = 0;
+                typeRowspan[row.type]++;
+                if (!nameRowspan[row.type + "_" + row.name]) nameRowspan[row.type + "_" + row.name] = 0;
+                nameRowspan[row.type + "_" + row.name]++;
+            }
+            var typeShown = {}, nameShown = {};
+            for (var idx = 0; idx < appData.lean.length; idx++) {
+                var row = appData.lean[idx];
+                var ratioClass = parseFloat(row.ratio) > 50 ? "text-red-400" : "text-emerald-400";
+                var statusHtml = row.status === "/"
+                    ? "<span class='status-badge status-normal'>正常</span>"
+                    : "<span class='status-badge status-danger'>" + row.status + "</span>";
+                html += "<tr>";
+                for (var c2 = 0; c2 < columns.length; c2++) {
+                    var key = columns[c2].key;
+                    var val = row[key] !== undefined ? row[key] : "";
+                    if (key === "type") {
+                        if (!typeShown[row.type]) {
+                            typeShown[row.type] = true;
+                            html += "<td class='px-3 py-2 text-left text-slate-600 editable-cell' contenteditable='true' onblur='updateData(\"lean\"," + idx + ",\"" + key + "\",this.innerText)' rowspan='" + typeRowspan[row.type] + "'>" + val + "</td>";
+                        } else {
+                            html += "<td style='display:none;'></td>";
+                        }
+                    } else if (key === "name") {
+                        var nameKey = row.type + "_" + row.name;
+                        if (!nameShown[nameKey]) {
+                            nameShown[nameKey] = true;
+                            html += "<td class='px-3 py-2 text-left text-slate-600 editable-cell' contenteditable='true' onblur='updateData(\"lean\"," + idx + ",\"" + key + "\",this.innerText)' rowspan='" + nameRowspan[nameKey] + "'>" + val + "</td>";
+                        } else {
+                            html += "<td style='display:none;'></td>";
+                        }
+                    } else {
+                        var cellClass = "px-3 py-2 text-left text-slate-800 editable-cell' contenteditable='true' onblur='updateData(\"lean\"," + idx + ",\"" + key + "\",this.innerText)";
+                        if (key === "company") cellClass = "px-3 py-2 text-left text-slate-600 editable-cell' contenteditable='true' onblur='updateData(\"lean\"," + idx + ",\"" + key + "\",this.innerText)";
+                        if (key === "target") cellClass = "px-3 py-2 text-center text-slate-600 editable-cell' contenteditable='true' onblur='updateData(\"lean\"," + idx + ",\"" + key + "\",this.innerText)";
+                        if (key === "month" || key === "year") {
+                            var isHigh = parseFloat(val) > 0;
+                            cellClass = "px-3 py-2 text-center " + (isHigh ? "text-red-400 font-bold" : "text-slate-800") + " editable-cell' contenteditable='true' onblur='updateData(\"lean\"," + idx + ",\"" + key + "\",this.innerText)";
+                        }
+                        if (key === "ratio") {
+                            var ratioVal = parseFloat(val);
+                            cellClass = "px-3 py-2 text-center " + (ratioVal > 30 ? "text-red-400 font-bold" : "text-emerald-400") + " editable-cell' contenteditable='true' onblur='updateData(\"lean\"," + idx + ",\"" + key + "\",this.innerText)";
+                        }
+                        if (key === "status") cellClass = "px-3 py-2 text-center text-slate-800 editable-cell' contenteditable='true' onblur='updateData(\"lean\"," + idx + ",\"" + key + "\",this.innerText)";
+                        html += "<td class='" + cellClass + "'>" + val + "</td>";
+                    }
+                }
+                html += "<td class='px-3 py-2 text-center'><button onclick='deleteRow(\"lean\"," + idx + ")' class='text-red-400 hover:text-red-300'><svg class='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'/></svg></button></td></tr>";
+            }
+            tbody.innerHTML = html;
+        }
+
+        function renderRiskTable() {
+            var thead = document.getElementById("riskTableHead");
+            var tbody = document.getElementById("riskTableBody");
+            var columns = appData.riskColumns;
+            
+            // Generate dynamic table header with delete column buttons
+            if (thead) {
+                var headHtml = "<tr>";
+                for (var c = 0; c < columns.length; c++) {
+                    var isFirst = c === 0;
+                    var isLeft = c === 0 || c === 1 || c === 2; // type, name, company columns are left-aligned
+                    var thClass = "px-3 py-2 " + (isFirst ? "text-left rounded-tl-lg" : (isLeft ? "text-left" : "text-center"));
+                    headHtml += "<th class='" + thClass + "'>" + columns[c].label + "<button onclick='handleDeleteColumn(event,\"risk\"," + c + ")' class='ml-1 text-red-400 hover:text-red-300'><svg class='w-3.5 h-3.5' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 18L18 6M6 6l12 12'/></svg></button></th>";
+                }
+                headHtml += "<th class='px-3 py-2 text-center rounded-tr-lg'>操作</th></tr>";
+                thead.innerHTML = headHtml;
+            }
+            
+            // Generate dynamic table body
+            var html = "";
+            var typeRowspan = {}, nameRowspan = {};
+            for (var idx = 0; idx < appData.risk.length; idx++) {
+                var row = appData.risk[idx];
+                if (!typeRowspan[row.type]) typeRowspan[row.type] = 0;
+                typeRowspan[row.type]++;
+                if (!nameRowspan[row.type + "_" + row.name]) nameRowspan[row.type + "_" + row.name] = 0;
+                nameRowspan[row.type + "_" + row.name]++;
+            }
+            var typeShown = {}, nameShown = {};
+            for (var idx = 0; idx < appData.risk.length; idx++) {
+                var row = appData.risk[idx];
+                var ratioClass = parseFloat(row.ratio) > 50 ? "text-red-400" : "text-emerald-400";
+                var statusHtml = row.status === "/"
+                    ? "<span class='status-badge status-normal'>正常</span>"
+                    : "<span class='status-badge status-danger'>" + row.status + "</span>";
+                html += "<tr>";
+                for (var c2 = 0; c2 < columns.length; c2++) {
+                    var key = columns[c2].key;
+                    var val = row[key] !== undefined ? row[key] : "";
+                    if (key === "type") {
+                        if (!typeShown[row.type]) {
+                            typeShown[row.type] = true;
+                            html += "<td class='px-3 py-2 text-left text-slate-600 editable-cell' contenteditable='true' onblur='updateData(\"risk\"," + idx + ",\"" + key + "\",this.innerText)' rowspan='" + typeRowspan[row.type] + "'>" + val + "</td>";
+                        } else {
+                            html += "<td style='display:none;'></td>";
+                        }
+                    } else if (key === "name") {
+                        var nameKey = row.type + "_" + row.name;
+                        if (!nameShown[nameKey]) {
+                            nameShown[nameKey] = true;
+                            html += "<td class='px-3 py-2 text-left text-slate-600 editable-cell' contenteditable='true' onblur='updateData(\"risk\"," + idx + ",\"" + key + "\",this.innerText)' rowspan='" + nameRowspan[nameKey] + "'>" + val + "</td>";
+                        } else {
+                            html += "<td style='display:none;'></td>";
+                        }
+                    } else {
+                        var cellClass = "px-3 py-2 text-left text-slate-800 editable-cell' contenteditable='true' onblur='updateData(\"risk\"," + idx + ",\"" + key + "\",this.innerText)";
+                        if (key === "company") cellClass = "px-3 py-2 text-left text-slate-600 editable-cell' contenteditable='true' onblur='updateData(\"risk\"," + idx + ",\"" + key + "\",this.innerText)";
+                        if (key === "target") cellClass = "px-3 py-2 text-center text-slate-600 editable-cell' contenteditable='true' onblur='updateData(\"risk\"," + idx + ",\"" + key + "\",this.innerText)";
+                        if (key === "month" || key === "year") {
+                            var isHigh = parseFloat(val) > 0;
+                            cellClass = "px-3 py-2 text-center " + (isHigh ? "text-red-400 font-bold" : "text-slate-800") + " editable-cell' contenteditable='true' onblur='updateData(\"risk\"," + idx + ",\"" + key + "\",this.innerText)";
+                        }
+                        if (key === "ratio") {
+                            var ratioVal = parseFloat(val);
+                            cellClass = "px-3 py-2 text-center " + (ratioVal > 50 ? "text-red-400 font-bold" : "text-emerald-400") + " editable-cell' contenteditable='true' onblur='updateData(\"risk\"," + idx + ",\"" + key + "\",this.innerText)";
+                        }
+                        if (key === "status") cellClass = "px-3 py-2 text-center text-slate-800 editable-cell' contenteditable='true' onblur='updateData(\"risk\"," + idx + ",\"" + key + "\",this.innerText)";
+                        html += "<td class='" + cellClass + "'>" + val + "</td>";
+                    }
+                }
+                html += "<td class='px-3 py-2 text-center'><button onclick='deleteRow(\"risk\"," + idx + ")' class='text-red-400 hover:text-red-300'><svg class='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'/></svg></button></td></tr>";
+            }
+            if (tbody) tbody.innerHTML = html;
+        }
+
+        function renderInspectionTable() {
+            var thead = document.getElementById("inspectionTableHead");
+            var tbody = document.getElementById("inspectionTableBody");
+            var columns = appData.inspectionColumns;
+            var headHtml = "<tr>";
+            for (var c = 0; c < columns.length; c++) {
+                var isFirst = c === 0;
+                var thClass = "px-3 py-2 " + (isFirst ? "text-left rounded-tl-lg" : "text-center");
+                headHtml += "<th class='" + thClass + "'>" + columns[c].label + "<button onclick='handleDeleteColumn(event,\"inspection\"," + c + ")' class='ml-1 text-red-400 hover:text-red-300'><svg class='w-3.5 h-3.5' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 18L18 6M6 6l12 12'/></svg></button></th>";
+            }
+            headHtml += "<th class='px-3 py-2 text-center rounded-tr-lg'>操作</th></tr>";
+            thead.innerHTML = headHtml;
+
+            var html = "";
+            for (var idx = 0; idx < appData.inspection.length; idx++) {
+                var row = appData.inspection[idx];
+                html += "<tr>";
+                for (var c2 = 0; c2 < columns.length; c2++) {
+                    var key = columns[c2].key;
+                    var val = row[key] !== undefined ? row[key] : "";
+                    var colorClass = key === "good" ? "text-emerald-400" : (key === "problem" ? "text-red-400" : "text-slate-800");
+                    var tdClass = c2 === 0 ? "text-left" : "text-center";
+                    html += "<td class='px-3 py-2 " + tdClass + " " + colorClass + " editable-cell' contenteditable='true' onblur='updateData(\"inspection\"," + idx + ",\"" + key + "\",this.innerText)'>" + val + "</td>";
+                }
+                html += "<td class='px-3 py-2 text-center'><button onclick='deleteRow(\"inspection\"," + idx + ")' class='text-red-400 hover:text-red-300'><svg class='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'/></svg></button></td>"
+                    + "</tr>";
+            }
+            tbody.innerHTML = html;
+        }
+
+        function renderCompanyTable() {
+            var thead = document.getElementById("companyTableHead");
+            var tbody = document.getElementById("companyTableBody");
+            if (!thead || !tbody) return;
+            var columns = appData.companyColumns;
+            
+            // Generate dynamic table header with delete column buttons
+            var headHtml = "<tr>";
+            for (var c = 0; c < columns.length; c++) {
+                var isFirst = c === 0;
+                var isLeft = c === 0 || c === 1; // name and line columns are left-aligned
+                var thClass = "px-3 py-2 " + (isFirst ? "text-left rounded-tl-lg" : (isLeft ? "text-left" : "text-center"));
+                var labelHtml = columns[c].label;
+                headHtml += "<th class='" + thClass + "'>" + labelHtml + "<button onclick='handleDeleteColumn(event,\"company\"," + c + ")' class='ml-1 text-red-400 hover:text-red-300'><svg class='w-3.5 h-3.5' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 18L18 6M6 6l12 12'/></svg></button></th>";
+            }
+            headHtml += "<th class='px-3 py-2 text-center rounded-tr-lg'>操作</th></tr>";
+            thead.innerHTML = headHtml;
+            
+            // Generate dynamic table body
+            var html = "";
+            for (var idx = 0; idx < appData.companies.length; idx++) {
+                var comp = appData.companies[idx];
+                var company = comp.name.replace(/（.*?）有限公司.*?分公司/, "").replace(/有限公司.*?分公司/, "").replace(/股份.*?分公司/, "");
+                if (!company) company = comp.name;
+                var line = comp.line;
+                var monthScore = comp.score;
+                var routineEsc = appData.routine.find(function(r) { return r.company === company && r.name.indexOf("扶梯") >= 0; });
+                var routineEle = appData.routine.find(function(r) { return r.company === company && r.name.indexOf("垂直") >= 0; });
+                var leanEsc = appData.lean.find(function(l) { return l.company === company && l.name.indexOf("扶梯") >= 0; });
+                var leanEle = appData.lean.find(function(l) { return l.company === company && l.name.indexOf("垂直") >= 0; });
+                var riskItem = appData.risk.find(function(r) { return r.company === company; });
+
+                var score = 100;
+                if (routineEsc) score -= (routineEsc.year / routineEsc.target2) * 20;
+                if (routineEle) score -= (routineEle.year / routineEle.target2) * 20;
+                if (leanEsc) score -= parseFloat(leanEsc.ratio) * 0.2;
+                if (leanEle) score -= parseFloat(leanEle.ratio) * 0.2;
+                if (riskItem) score -= (riskItem.year / riskItem.target) * 30;
+                score = Math.max(0, Math.round(score));
+
+                var leanEscClass = (leanEsc && parseFloat(leanEsc.ratio) > 50) ? "text-red-400" : "text-emerald-400";
+                var leanEleClass = (leanEle && parseFloat(leanEle.ratio) > 50) ? "text-red-400" : "text-emerald-400";
+                var riskClass = (riskItem && riskItem.year >= riskItem.target) ? "text-red-400" : "text-emerald-400";
+                var compScoreClass = score >= 80 ? "text-emerald-400" : (score >= 60 ? "text-amber-400" : "text-red-400");
+
+                html += "<tr>";
+                for (var c2 = 0; c2 < columns.length; c2++) {
+                    var key = columns[c2].key;
+                    var val = "";
+                    var editable = true;
+                    if (key === "name") { val = company; editable = false; }
+                    else if (key === "line") { val = line; }
+                    else if (key === "score") { val = monthScore; }
+                    else if (key === "routineEsc") val = routineEsc ? routineEsc.year : "-";
+                    else if (key === "routineEle") val = routineEle ? routineEle.year : "-";
+                    else if (key === "leanEsc") val = leanEsc ? leanEsc.ratio : "-";
+                    else if (key === "leanEle") val = leanEle ? leanEle.ratio : "-";
+                    else if (key === "risk") val = riskItem ? riskItem.year : "-";
+                    else if (key === "compScore") { val = score; editable = false; }
+                    else val = comp[key] !== undefined ? comp[key] : "";
+                    
+                    var cellClass = "px-3 py-2 text-left text-slate-800";
+                    if (key === "name") cellClass = "px-3 py-2 font-medium text-left text-slate-800";
+                    else if (key === "line") cellClass = "px-3 py-2 text-left text-slate-500";
+                    else if (key === "score") cellClass = "px-3 py-2 text-center text-slate-800";
+                    else if (key === "routineEsc" || key === "routineEle") cellClass = "px-3 py-2 text-center text-slate-800";
+                    else if (key === "leanEsc") cellClass = "px-3 py-2 text-center " + leanEscClass;
+                    else if (key === "leanEle") cellClass = "px-3 py-2 text-center " + leanEleClass;
+                    else if (key === "risk") cellClass = "px-3 py-2 text-center " + riskClass;
+                    else if (key === "compScore") cellClass = "px-3 py-2 text-center text-slate-800";
+
+                    if (editable && key !== "compScore") {
+                        html += "<td class='" + cellClass + " editable-cell' contenteditable='true' onblur='updateCompanyField(" + idx + ",\"" + key + "\",this.innerText)'>" + val + "</td>";
+                    } else {
+                        html += "<td class='" + cellClass + "'>" + val + "</td>";
+                    }
+                }
+                html += "<td class='px-3 py-2 text-center'><button onclick='deleteRow(\"company\"," + idx + ")' class='text-red-400 hover:text-red-300'><svg class='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'/></svg></button></td></tr>";
+            }
+            tbody.innerHTML = html;
+        }
+
+        function renderHazardTable() {
+            var thead = document.getElementById("hazardTableHead");
+            var tbody = document.getElementById("hazardTableBody");
+            if (!tbody) return;
+            var columns = appData.hazardColumns;
+            var headHtml = "<tr>";
+            for (var c = 0; c < columns.length; c++) {
+                var isFirst = c === 0;
+                var thClass = "px-3 py-2 " + (isFirst ? "text-left rounded-tl-lg" : "text-center");
+                headHtml += "<th class='" + thClass + "'>" + columns[c].label + "<button onclick='handleDeleteColumn(event,\"hazard\"," + c + ")' class='ml-1 text-red-400 hover:text-red-300'><svg class='w-3.5 h-3.5' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 18L18 6M6 6l12 12'/></svg></button></th>";
+            }
+            headHtml += "<th class='px-3 py-2 text-center rounded-tr-lg'>操作</th></tr>";
+            thead.innerHTML = headHtml;
+
+            var html = "";
+            for (var idx = 0; idx < appData.hazard.length; idx++) {
+                var row = appData.hazard[idx];
+                html += "<tr>";
+                for (var c2 = 0; c2 < columns.length; c2++) {
+                    var key = columns[c2].key;
+                    var val = row[key] !== undefined ? row[key] : "";
+                    var colorClass = key === "level1" ? "text-red-400" : (key === "rate" ? "text-emerald-400" : "text-slate-800");
+                    var tdClass = c2 === 0 ? "text-left" : "text-center";
+                    html += "<td class='px-3 py-2 " + tdClass + " " + colorClass + " editable-cell' contenteditable='true' onblur='updateData(\"hazard\"," + idx + ",\"" + key + "\",this.innerText)'>" + val + "</td>";
+                }
+                html += "<td class='px-3 py-2 text-center'><button onclick='deleteRow(\"hazard\"," + idx + ")' class='text-red-400 hover:text-red-300'><svg class='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'/></svg></button></td>"
+                    + "</tr>";
+            }
+            tbody.innerHTML = html;
+        }
+
+        function renderDrillTable() {
+            var thead = document.getElementById("drillTableHead");
+            var tbody = document.getElementById("drillTableBody");
+            if (!tbody) return;
+            var columns = appData.drillColumns;
+            var headHtml = "<tr>";
+            for (var c = 0; c < columns.length; c++) {
+                var isFirst = c === 0;
+                var thClass = "px-3 py-2 " + (isFirst ? "text-left rounded-tl-lg" : "text-center");
+                headHtml += "<th class='" + thClass + "'>" + columns[c].label + "<button onclick='handleDeleteColumn(event,\"drill\"," + c + ")' class='ml-1 text-red-400 hover:text-red-300'><svg class='w-3.5 h-3.5' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M6 18L18 6M6 6l12 12'/></svg></button></th>";
+            }
+            headHtml += "<th class='px-3 py-2 text-center rounded-tr-lg'>操作</th></tr>";
+            thead.innerHTML = headHtml;
+
+            var html = "";
+            for (var idx = 0; idx < appData.drill.length; idx++) {
+                var row = appData.drill[idx];
+                html += "<tr>";
+                for (var c2 = 0; c2 < columns.length; c2++) {
+                    var key = columns[c2].key;
+                    var val = row[key] !== undefined ? row[key] : "";
+                    var colorClass = key === "good" ? "text-emerald-400" : (key === "problem" ? "text-red-400" : (key === "date" ? "text-slate-800" : "text-slate-600"));
+                    var tdClass = c2 === 0 ? "text-left" : "text-center";
+                    html += "<td class='px-3 py-2 " + tdClass + " " + colorClass + " editable-cell' contenteditable='true' onblur='updateData(\"drill\"," + idx + ",\"" + key + "\",this.innerText)'>" + val + "</td>";
+                }
+                html += "<td class='px-3 py-2 text-center'><button onclick='deleteRow(\"drill\"," + idx + ")' class='text-red-400 hover:text-red-300'><svg class='w-4 h-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'><path stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'/></svg></button></td>"
+                    + "</tr>";
+            }
+            tbody.innerHTML = html;
+        }
+
+        /* ===== 数据更新 ===== */
+        function updateData(category, index, field, value) {
+            if (appData[category] && appData[category][index]) {
+                appData[category][index][field] = isNaN(value) ? value : parseFloat(value);
+                renderAllTables();
+                refreshCharts();
+                // 刷新顶部关键指标显示
+                updateKeyMetrics();
+            }
+        }
+
+        function updateKeyMetrics() {
+            // 更新故障总数（从故障分布图表数据计算）
+            var faultTotalEl = document.getElementById('faultTotal');
+            if (faultTotalEl) {
+                var faultData = [59, 17, 30, 28, 22];
+                var totalFaults = faultData.reduce(function(sum, count) { return sum + count; }, 0);
+                faultTotalEl.textContent = totalFaults;
+            }
+            // 更新月度赋分
+            var monthlyScoreEl = document.getElementById('monthlyScore');
+            if (monthlyScoreEl) {
+                var avgScore = appData.companies.length > 0 ? Math.round(appData.companies.reduce(function(sum, c) { return sum + (parseInt(c.score) || 0); }, 0) / appData.companies.length) : 0;
+                monthlyScoreEl.textContent = avgScore;
+            }
+            // 更新隐患提报数
+            var hazardTotalEl = document.getElementById('hazardTotal');
+            if (hazardTotalEl) {
+                var totalHazard = appData.hazard.reduce(function(sum, item) { return sum + (parseInt(item.total) || 0); }, 0);
+                hazardTotalEl.textContent = totalHazard;
+            }
+            // 更新应急演练数
+            var drillTotalEl = document.getElementById('drillTotal');
+            if (drillTotalEl) {
+                drillTotalEl.textContent = appData.drill.length;
+            }
+        }
+
+        function refreshCharts() {
+            var keys = Object.keys(charts);
+            for (var i = 0; i < keys.length; i++) {
+                if (charts[keys[i]]) {
+                    charts[keys[i]].destroy();
+                }
+            }
+            charts = {};
+            initCharts();
+            var activeTab = document.querySelector(".nav-tab.active");
+            if (activeTab) {
+                var tabId = activeTab.getAttribute("id").replace("tab-", "");
+                if (tabId === "routine") renderRoutineChart();
+                if (tabId === "lean") renderLeanChart();
+                if (tabId === "risk") renderRiskChart();
+                if (tabId === "fault") renderFaultCharts();
+                if (tabId === "safety") renderSafetyCharts();
+                if (tabId === "company") renderCompanyCharts();
+            }
+        }
+
+        /* ===== 删除行 ===== */
+        function deleteRow(category, index) {
+            if (confirm("确定删除此行吗？")) {
+                if (category === "overview" || category === "company") {
+                    appData.companies.splice(index, 1);
+                } else {
+                    appData[category].splice(index, 1);
+                }
+                renderAllTables();
+                refreshCharts();
+            }
+        }
+
+        /* ===== 添加列 ===== */
+        function addColumn(category) {
+            var colName = prompt("请输入新列名称：");
+            if (colName && colName.trim()) {
+                colName = colName.trim();
+                var colKey = "col_" + Date.now();
+                var columns = appData[category + "Columns"];
+                if (columns) {
+                    columns.push({ key: colKey, label: colName });
+                    // For overview and company, use companies array; otherwise use appData[category]
+                    var dataArray = (category === "overview" || category === "company") ? appData.companies : appData[category];
+                    for (var i = 0; i < dataArray.length; i++) {
+                        dataArray[i][colKey] = "";
+                    }
+                    renderAllTables();
+                    refreshCharts();
+                }
+            } else if (colName !== null) {
+                alert("列名称不能为空！");
+            }
+        }
+
+        /* ===== 删除列 ===== */
+        function handleDeleteColumn(evt, category, colIndex) {
+            var e = evt || window.event;
+            if (e) {
+                if (e.stopPropagation) e.stopPropagation();
+                else e.cancelBubble = true;
+                if (e.preventDefault) e.preventDefault();
+                else e.returnValue = false;
+            }
+            deleteColumn(category, colIndex);
+        }
+
+        function deleteColumn(category, colIndex) {
+            if (confirm("确定删除此列吗？")) {
+                var columns = appData[category + "Columns"];
+                if (columns && columns[colIndex]) {
+                    var colKey = columns[colIndex].key;
+                    columns.splice(colIndex, 1);
+                    // For overview and company, use companies array; otherwise use appData[category]
+                    var dataArray = (category === "overview" || category === "company") ? appData.companies : appData[category];
+                    for (var i = 0; i < dataArray.length; i++) {
+                        delete dataArray[i][colKey];
+                    }
+                    renderAllTables();
+                    refreshCharts();
+                }
+            }
+        }
+
+        /* ===== 添加行 ===== */
+        function addRow(category) {
+            if (category === "overview" || category === "company") {
+                appData.companies.push({ line: "", name: "", score: 0 });
+                renderAllTables();
+                refreshCharts();
+                return;
+            }
+            var templates = {
+                routine: { type: "常规类指标", name: "", company: "", target1: 0, target2: 0, month: 0, year: 0, ratio1: "0", ratio2: "0", status: "/" },
+                lean: { type: "精益类指标", name: "", company: "", target: 0, month: 0, year: 0, ratio: "0", status: "/" },
+                risk: { type: "风控类指标", name: "", company: "", target: 0, month: 0, year: 0, ratio: "0", status: "/" },
+                inspection: { company: "", station: "", good: "", problem: "" },
+                innovation: { company: "", count: 0 },
+                hazard: { company: "", total: 0, level1: 0, rate: "0%" },
+                drill: { date: "", location: "", type: "", good: "", problem: "" }
+            };
+            if (templates[category]) {
+                var newRow = {};
+                var src = templates[category];
+                for (var key in src) {
+                    if (src.hasOwnProperty(key)) newRow[key] = src[key];
+                }
+                appData[category].push(newRow);
+                renderAllTables();
+                refreshCharts();
+            }
+        }
+
+        /* ===== 图表初始化 ===== */
+        function initCharts() {
+            renderScoreChart();
+            renderFaultDistChart();
+            renderInnovationChart();
+            renderCompanyCharts();
+        }
+
+        function renderInnovationChart() {
+            var companies = appData.innovation.map(function(item) { return item.company; });
+            var counts = appData.innovation.map(function(item) { return item.count; });
+            var ctx3 = document.getElementById("innovationChart").getContext("2d");
+            if (charts.innovation) {
+                charts.innovation.destroy();
+            }
+            charts.innovation = new Chart(ctx3, {
+                type: "bar",
+                data: {
+                    labels: companies,
+                    datasets: [{ label: "创新项目数", data: counts, backgroundColor: "rgba(34,197,94,0.8)", borderRadius: 4 }]
+                },
+                options: {
+                    layout: { padding: { top: 25 } },
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: Math.max(2, Math.ceil(Math.max.apply(null, counts) * 1.5)), ticks: { color: "#64748b", stepSize: 1 }, grid: { color: "#f1f5f9" } },
+                        x: { ticks: { color: "#64748b" }, grid: { display: false } }
+                    },
+                    plugins: { legend: { display: false }, datalabels: { anchor: 'end', align: 'top', color: '#1e293b', font: { size: 10, weight: 'bold' }, display: true, clip: false, offset: 2, backgroundColor: 'rgba(255, 255, 255, 0.9)', borderRadius: 4, padding: { top: 2, bottom: 2, left: 4, right: 4 } } }
+                }
+            });
+        }
+
+        function renderScoreChart() {
+            var ctx = document.getElementById("scoreChart").getContext("2d");
+            charts.score = new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: ["迅达电梯", "奥的斯电梯", "三菱电梯", "康力电梯", "蒂升电梯"],
+                    datasets: [{
+                        label: "月度赋分",
+                        data: appData.companies.map(function(c) { return c.score; }),
+                        backgroundColor: ["rgba(59,130,246,0.8)", "rgba(34,197,94,0.8)", "rgba(245,158,11,0.8)", "rgba(168,85,247,0.8)", "rgba(6,182,212,0.8)"],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    layout: { padding: { top: 25 } },
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, datalabels: { anchor: 'end', align: 'top', color: '#1e293b', font: { size: 10, weight: 'bold' }, display: true, clip: false, offset: 2, backgroundColor: 'rgba(255, 255, 255, 0.9)', borderRadius: 4, padding: { top: 2, bottom: 2, left: 4, right: 4 } } },
+                    scales: {
+                        y: { beginAtZero: true, max: 110, ticks: { color: "#64748b" }, grid: { color: "#f1f5f9" } },
+                        x: { ticks: { color: "#64748b" }, grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function renderFaultDistChart() {
+            var ctx = document.getElementById("faultDistChart").getContext("2d");
+            charts.faultDist = new Chart(ctx, {
+                type: "doughnut",
+                data: {
+                    labels: ["迅达电梯", "奥的斯电梯", "三菱电梯", "康力电梯", "蒂升电梯"],
+                    datasets: [{
+                        data: [59, 17, 30, 28, 22],
+                        backgroundColor: ["rgba(59,130,246,0.8)", "rgba(34,197,94,0.8)", "rgba(245,158,11,0.8)", "rgba(168,85,247,0.8)", "rgba(6,182,212,0.8)"],
+                        borderColor: "rgba(15,23,42,0.8)",
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    layout: { padding: { top: 25 } },
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: "bottom", labels: { color: "#475569", padding: 15, font: { size: 11 } } }, datalabels: { color: '#1e293b', font: { size: 11, weight: 'bold' }, formatter: function(value, ctx) { var total = ctx.dataset.data.reduce(function(a,b){return a+b;},0); return total > 0 ? Math.round(value/total*100)+'%' : ''; }, display: true, clip: false } }
+                }
+            });
+        }
+
+        function renderRoutineChart() {
+            var ctx = document.getElementById("routineChart").getContext("2d");
+            var companies = ["迅达电梯", "奥的斯电梯", "三菱电梯", "康力电梯", "蒂升电梯"];
+            var escData = companies.map(function(c) { var item = appData.routine.find(function(r) { return r.company === c && r.name.indexOf("扶梯") >= 0; }); return item ? item.year : 0; });
+            var eleData = companies.map(function(c) { var item = appData.routine.find(function(r) { return r.company === c && r.name.indexOf("垂直") >= 0; }); return item ? item.year : 0; });
+            charts.routine = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels: companies,
+                    datasets: [
+                        { label: "自动扶梯可靠度年度消耗", data: escData, borderColor: "rgba(59,130,246,0.8)", backgroundColor: "rgba(59,130,246,0.1)", fill: true, tension: 0.4 },
+                        { label: "垂直电梯可靠度年度消耗", data: eleData, borderColor: "rgba(34,197,94,0.8)", backgroundColor: "rgba(34,197,94,0.1)", fill: true, tension: 0.4 }
+                    ]
+                },
+                options: {
+                    layout: { padding: { top: 25 } },
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { color: "#64748b" }, grid: { color: "#f1f5f9" } },
+                        x: { ticks: { color: "#64748b" }, grid: { display: false } }
+                    },
+                    plugins: { legend: { labels: { color: "#475569" } }, datalabels: { anchor: 'end', align: 'top', color: '#1e293b', font: { size: 10, weight: 'bold' }, display: true, clip: false, offset: 2, backgroundColor: 'rgba(255, 255, 255, 0.9)', borderRadius: 4, padding: { top: 2, bottom: 2, left: 4, right: 4 } } }
+                }
+            });
+        }
+
+        function renderLeanChart() {
+            var ctx = document.getElementById("leanChart").getContext("2d");
+            var companies = ["迅达电梯", "奥的斯电梯", "三菱电梯", "康力电梯", "蒂升电梯"];
+            var escData = companies.map(function(c) { var item = appData.lean.find(function(l) { return l.company === c && l.name.indexOf("扶梯") >= 0; }); return item ? parseFloat(item.ratio) : 0; });
+            var eleData = companies.map(function(c) { var item = appData.lean.find(function(l) { return l.company === c && l.name.indexOf("垂直") >= 0; }); return item ? parseFloat(item.ratio) : 0; });
+            charts.lean = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels: companies,
+                    datasets: [
+                        { label: "自动扶梯服务时间占比(%)", data: escData, borderColor: "rgba(245,158,11,0.8)", backgroundColor: "rgba(245,158,11,0.1)", fill: true, tension: 0.4 },
+                        { label: "垂直电梯服务时间占比(%)", data: eleData, borderColor: "rgba(239,68,68,0.8)", backgroundColor: "rgba(239,68,68,0.1)", fill: true, tension: 0.4 }
+                    ]
+                },
+                options: {
+                    layout: { padding: { top: 25 } },
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { color: "#64748b" }, grid: { color: "#f1f5f9" } },
+                        x: { ticks: { color: "#64748b" }, grid: { display: false } }
+                    },
+                    plugins: { legend: { labels: { color: "#475569" } }, datalabels: { anchor: 'end', align: 'top', color: '#1e293b', font: { size: 10, weight: 'bold' }, display: true, clip: false, offset: 2, backgroundColor: 'rgba(255, 255, 255, 0.9)', borderRadius: 4, padding: { top: 2, bottom: 2, left: 4, right: 4 } } }
+                }
+            });
+        }
+
+        function renderRiskChart() {
+            var ctx = document.getElementById("riskChart").getContext("2d");
+            var companies = ["迅达电梯", "奥的斯电梯", "三菱电梯", "康力电梯", "蒂升电梯"];
+            var data = companies.map(function(c) { var item = appData.risk.find(function(r) { return r.company === c; }); return item ? item.year : 0; });
+            var bgColors = data.map(function(v) { return v > 0 ? "rgba(239,68,68,0.8)" : "rgba(34,197,94,0.8)"; });
+            charts.risk = new Chart(ctx, {
+                type: "line",
+                data: {
+                    labels: companies,
+                    datasets: [{ label: "电梯困人次数（年度）", data: data, borderColor: "rgba(239,68,68,0.8)", backgroundColor: "rgba(239,68,68,0.1)", fill: true, tension: 0.4 }]
+                },
+                options: {
+                    layout: { padding: { top: 25 } },
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { color: "#64748b", stepSize: 1 }, grid: { color: "#f1f5f9" } },
+                        x: { ticks: { color: "#64748b" }, grid: { display: false } }
+                    },
+                    plugins: { legend: { display: false }, datalabels: { anchor: 'end', align: 'top', color: '#1e293b', font: { size: 10, weight: 'bold' }, display: true, clip: false, offset: 2, backgroundColor: 'rgba(255, 255, 255, 0.9)', borderRadius: 4, padding: { top: 2, bottom: 2, left: 4, right: 4 } } }
+                }
+            });
+        }
+
+        function renderFaultCharts() {
+            var companies = ["迅达电梯", "奥的斯电梯", "三菱电梯", "康力电梯", "蒂升电梯"];
+            var faultData = [59, 17, 30, 28, 22];
+            var elevatorCounts = [161, 141, 174, 254, 176];
+            var avgFaultData = companies.map(function(c, i) { return (faultData[i] / elevatorCounts[i]).toFixed(2); });
+            var barColors = ["rgba(59,130,246,0.8)", "rgba(34,197,94,0.8)", "rgba(245,158,11,0.8)", "rgba(168,85,247,0.8)", "rgba(6,182,212,0.8)"];
+
+            var ctx1 = document.getElementById("faultCompanyChart").getContext("2d");
+            charts.faultCompany = new Chart(ctx1, {
+                type: "bar",
+                data: {
+                    labels: companies,
+                    datasets: [
+                        { label: "故障数量", data: faultData, backgroundColor: barColors, borderRadius: 4, yAxisID: "y", order: 2 },
+                        { label: "台均故障数", data: avgFaultData, type: "line", borderColor: "rgba(239,68,68,0.9)", backgroundColor: "rgba(239,68,68,0.2)", fill: false, tension: 0.4, yAxisID: "y1", order: 1, pointRadius: 5, pointHoverRadius: 7 }
+                    ]
+                },
+                options: {
+                    layout: { padding: { top: 30 } },
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { color: "#64748b" }, grid: { color: "#f1f5f9" }, position: "left", title: { display: true, text: "故障数量", color: "#64748b" } },
+                        y1: { beginAtZero: true, max: 1, ticks: { color: "#f87171", stepSize: 0.2 }, grid: { display: false }, position: "right", title: { display: true, text: "台均故障数", color: "#f87171" } },
+                        x: { ticks: { color: "#64748b" }, grid: { display: false } }
+                    },
+                    plugins: { 
+                        legend: { labels: { color: "#475569" } }, 
+                        datalabels: { 
+                            display: function(context) {
+                                return context.dataset.type === 'line';
+                            },
+                            anchor: 'end', align: 'top', color: '#dc2626', font: { size: 11, weight: 'bold' }, clip: false, offset: 4, 
+                            backgroundColor: 'rgba(255, 255, 255, 0.9)', borderRadius: 4, padding: { top: 2, bottom: 2, left: 4, right: 4 }
+                        } 
+                    }
+                }
+            });
+        }
+
+        function renderSafetyCharts() {
+            var companies = ["迅达电梯", "奥的斯电梯", "三菱电梯", "康力电梯", "蒂升电梯"];
+
+            var ctx1 = document.getElementById("safetyCheckChart").getContext("2d");
+            charts.safetyCheck = new Chart(ctx1, {
+                type: "bar",
+                data: {
+                    labels: companies,
+                    datasets: [{ label: "安全检查问题数量", data: [8, 4, 4, 5, 3], backgroundColor: "rgba(239,68,68,0.8)", borderRadius: 4 }]
+                },
+                options: {
+                    layout: { padding: { top: 25 } },
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { color: "#64748b", stepSize: 1 }, grid: { color: "#f1f5f9" } },
+                        x: { ticks: { color: "#64748b" }, grid: { display: false } }
+                    },
+                    plugins: { legend: { display: false }, datalabels: { anchor: 'end', align: 'top', color: '#1e293b', font: { size: 10, weight: 'bold' }, display: true, clip: false, offset: 2, backgroundColor: 'rgba(255, 255, 255, 0.9)', borderRadius: 4, padding: { top: 2, bottom: 2, left: 4, right: 4 } } }
+                }
+            });
+
+            var ctx2 = document.getElementById("hazardChart").getContext("2d");
+            var hazardLabels = appData.hazard.map(function(h) { return h.company; });
+            var hazardData = appData.hazard.map(function(h) { return h.total; });
+            var hazardColors = ["rgba(59,130,246,0.8)", "rgba(34,197,94,0.8)", "rgba(245,158,11,0.8)", "rgba(168,85,247,0.8)", "rgba(6,182,212,0.8)", "rgba(236,72,153,0.8)", "rgba(139,92,246,0.8)", "rgba(20,184,166,0.8)"];
+            charts.hazard = new Chart(ctx2, {
+                type: "bar",
+                data: {
+                    labels: hazardLabels,
+                    datasets: [{ label: "隐患提报数量", data: hazardData, backgroundColor: hazardColors.slice(0, hazardLabels.length), borderRadius: 4 }]
+                },
+                options: {
+                    layout: { padding: { top: 25 } },
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { color: "#64748b", stepSize: 2 }, grid: { color: "#f1f5f9" } },
+                        x: { ticks: { color: "#64748b" }, grid: { display: false } }
+                    },
+                    plugins: { legend: { display: false }, datalabels: { anchor: 'end', align: 'top', color: '#1e293b', font: { size: 10, weight: 'bold' }, display: true, clip: false, offset: 2, backgroundColor: 'rgba(255, 255, 255, 0.9)', borderRadius: 4, padding: { top: 2, bottom: 2, left: 4, right: 4 } } }
+                }
+            });
+        }
+
+        function renderCompanyCharts() {
+            var companies = ["迅达电梯", "奥的斯电梯", "三菱电梯", "康力电梯", "蒂升电梯"];
+            var borderColors = ["rgba(59,130,246,0.8)", "rgba(34,197,94,0.8)", "rgba(245,158,11,0.8)", "rgba(168,85,247,0.8)", "rgba(6,182,212,0.8)"];
+            var bgColorsLight = ["rgba(59,130,246,0.1)", "rgba(34,197,94,0.1)", "rgba(245,158,11,0.1)", "rgba(168,85,247,0.1)", "rgba(6,182,212,0.1)"];
+
+            var container = document.getElementById("companyRadarCharts");
+            if (!container) return;
+            container.innerHTML = "";
+
+            companies.forEach(function(company, idx) {
+                var routineEsc = appData.routine.find(function(r) { return r.company === company && r.name.indexOf("扶梯") >= 0; });
+                var routineEle = appData.routine.find(function(r) { return r.company === company && r.name.indexOf("垂直") >= 0; });
+                var leanEsc = appData.lean.find(function(l) { return l.company === company && l.name.indexOf("扶梯") >= 0; });
+                var leanEle = appData.lean.find(function(l) { return l.company === company && l.name.indexOf("垂直") >= 0; });
+                var riskItem = appData.risk.find(function(r) { return r.company === company; });
+                var radarData = [
+                    routineEsc ? Math.max(0, 100 - (routineEsc.year / routineEsc.target2) * 100) : 100,
+                    routineEle ? Math.max(0, 100 - (routineEle.year / routineEle.target2) * 100) : 100,
+                    leanEsc ? Math.max(0, 100 - parseFloat(leanEsc.ratio)) : 100,
+                    leanEle ? Math.max(0, 100 - parseFloat(leanEle.ratio)) : 100,
+                    riskItem ? Math.max(0, 100 - (riskItem.year / riskItem.target) * 100) : 100
+                ];
+
+                var canvasId = "radarChart_" + idx;
+                var wrapper = document.createElement("div");
+                wrapper.className = "glass-panel rounded-xl p-4";
+                wrapper.innerHTML = '<h4 class="text-slate-800 font-medium text-sm mb-2 text-center">' + company + '</h4><div class="chart-container" style="height:280px"><canvas id="' + canvasId + '"></canvas></div>';
+                container.appendChild(wrapper);
+
+                var ctx = document.getElementById(canvasId).getContext("2d");
+                new Chart(ctx, {
+                    type: "radar",
+                    data: {
+                        labels: ["扶梯可靠度", "垂直电梯可靠度", "扶梯服务时间", "垂直电梯服务时间", "困人率控制"],
+                        datasets: [{
+                            label: company,
+                            data: radarData,
+                            borderColor: borderColors[idx],
+                            backgroundColor: bgColorsLight[idx],
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        scales: {
+                            r: { beginAtZero: true, max: 100, ticks: { color: "#64748b", backdropColor: "transparent" }, grid: { color: "#e2e8f0" }, pointLabels: { color: "#475569", font: { size: 10 } } }
+                        },
+                        plugins: { legend: { display: false }, datalabels: { display: false } }
+                    }
+                });
+            });
+        }
+
+        /* ===== 导出功能 ===== */
+        function exportToExcel() {
+            var wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appData.companies), "维保单位");
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appData.routine), "常规类指标");
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appData.lean), "精益类指标");
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appData.risk), "风控类指标");
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appData.inspection), "保养情况");
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appData.hazard), "隐患提报");
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(appData.drill), "应急演练");
+            XLSX.writeFile(wb, "AFC维保部电扶梯委外维保项目管理报表-4月.xlsx");
+            showExportStatus('Excel导出成功！文件已保存到下载目录。');
+        }
+
+        function exportToImage() {
+            showExportStatus('正在准备导出，请稍候...');
+            
+            setTimeout(function() {
+                var container = document.querySelector('main.max-w-7xl') || document.querySelector('.max-w-7xl') || document.body;
+                if (!container) {
+                    alert('错误：找不到页面容器');
+                    return;
+                }
+                
+                // 记住当前激活的标签页
+                var activeTabId = null;
+                var tabs = document.querySelectorAll('.tab-content');
+                tabs.forEach(function(tab) {
+                    if (!tab.classList.contains('hidden')) {
+                        activeTabId = tab.id;
+                    }
+                });
+                
+                // 临时显示所有标签页内容
+                tabs.forEach(function(tab) {
+                    tab.classList.remove('hidden');
+                    tab.style.display = 'block';
+                    tab.style.marginBottom = '40px';
+                    var divider = document.createElement('div');
+                    divider.className = 'export-tab-divider';
+                    divider.style.cssText = 'height: 3px; background: linear-gradient(90deg, transparent, #3b82f6, transparent); margin: 30px 0; opacity: 0.5;';
+                    if (!tab.querySelector('.export-tab-divider')) {
+                        tab.appendChild(divider);
+                    }
+                });
+                
+                // 隐藏导航按钮和缩放控制
+                var navTabs = document.querySelector('.nav-tabs');
+                var originalNavDisplay = navTabs ? navTabs.style.display : '';
+                if (navTabs) navTabs.style.display = 'none';
+                
+                var zoomControls = document.querySelector('.zoom-controls');
+                var originalZoomDisplay = zoomControls ? zoomControls.style.display : '';
+                if (zoomControls) zoomControls.style.display = 'none';
+
+                // 临时移除 backdrop-filter，防止html2canvas渲染模糊
+                var allGlassPanels = container.querySelectorAll('.glass-panel');
+                var originalBackdrops = [];
+                allGlassPanels.forEach(function(panel, i) {
+                    originalBackdrops[i] = panel.style.backdropFilter;
+                    panel.style.backdropFilter = 'none';
+                    panel.style.webkitBackdropFilter = 'none';
+                });
+
+                // 临时增强所有面板背景，防止导出时模糊不亮
+                var allMetricCards = container.querySelectorAll('.metric-card');
+                var originalMetricBg = [];
+                allMetricCards.forEach(function(card, i) {
+                    originalMetricBg[i] = card.style.background;
+                    card.style.background = '#ffffff';
+                });
+                var allPanels = container.querySelectorAll('.glass-panel');
+                var originalPanelBg = [];
+                allPanels.forEach(function(panel, i) {
+                    originalPanelBg[i] = panel.style.background;
+                    panel.style.background = '#ffffff';
+                });
+
+                // 临时冻结所有动画和过渡，防止html2canvas截图时出现残影
+                var allAnimated = container.querySelectorAll('*');
+                var originalTransitions = [];
+                var originalAnimations = [];
+                allAnimated.forEach(function(el, i) {
+                    var computed = window.getComputedStyle(el);
+                    originalTransitions[i] = el.style.transition;
+                    originalAnimations[i] = el.style.animation;
+                    el.style.transition = 'none !important';
+                    el.style.animation = 'none !important';
+                });
+
+                // 临时去掉卡片阴影，防止html2canvas渲染成黑影
+                var allCards = container.querySelectorAll('.glass-panel, .metric-card');
+                var originalShadows = [];
+                allCards.forEach(function(card, i) {
+                    originalShadows[i] = card.style.boxShadow;
+                    card.style.boxShadow = 'none';
+                });
+
+                showExportStatus('正在渲染图表，请稍候...');
+
+                // 第一步：强制渲染所有未初始化的图表
+                setTimeout(function() {
+                    // 渲染常规类指标图表
+                    if (!charts.routine) {
+                        try { renderRoutineChart(); } catch(e) { console.warn('renderRoutineChart failed', e); }
+                    }
+                    // 渲染精益类指标图表
+                    if (!charts.lean) {
+                        try { renderLeanChart(); } catch(e) { console.warn('renderLeanChart failed', e); }
+                    }
+                    // 渲染风控类指标图表
+                    if (!charts.risk) {
+                        try { renderRiskChart(); } catch(e) { console.warn('renderRiskChart failed', e); }
+                    }
+                    // 渲染故障分析图表
+                    if (!charts.faultCompany) {
+                        try { renderFaultCharts(); } catch(e) { console.warn('renderFaultCharts failed', e); }
+                    }
+                    // 渲染保养情况图表
+                    if (!charts.inspection) {
+                        try { renderInspectionChart(); } catch(e) { console.warn('renderInspectionChart failed', e); }
+                    }
+                    // 渲染安全管理图表
+                    if (!charts.safetyCheck) {
+                        try { renderSafetyCharts(); } catch(e) { console.warn('renderSafetyCharts failed', e); }
+                    }
+
+                    showExportStatus('正在生成长图，请稍候（约需10-20秒）...');
+
+                    // 第二步：等待图表渲染完成后截图
+                    setTimeout(function() {
+                        // 强制所有已渲染的图表调整大小
+                        for (var key in charts) {
+                            if (charts.hasOwnProperty(key) && charts[key] && charts[key].resize) {
+                                try { charts[key].resize(); } catch(e) {}
+                            }
+                        }
+
+                        // 再等待一次确保渲染完成
+                        setTimeout(function() {
+                            html2canvas(container, {
+                                scale: Math.min(window.devicePixelRatio || 2, 2),
+                                useCORS: true,
+                                allowTaint: true,
+                                backgroundColor: '#f1f5f9',
+                                logging: false,
+                                onclone: function(clonedDoc) {
+                                    var originalCanvases = container.querySelectorAll('canvas');
+                                    var clonedCanvases = clonedDoc.querySelectorAll('canvas');
+                                    originalCanvases.forEach(function(origCanvas, index) {
+                                        if (clonedCanvases[index]) {
+                                            var clonedCanvas = clonedCanvases[index];
+                                            try {
+                                                clonedCanvas.width = origCanvas.width;
+                                                clonedCanvas.height = origCanvas.height;
+                                                var ctx = clonedCanvas.getContext('2d');
+                                                ctx.drawImage(origCanvas, 0, 0);
+                                            } catch(e) {
+                                                console.warn('Canvas copy failed for index', index, e);
+                                            }
+                                        }
+                                    });
+                                }
+                            }).then(function(canvas) {
+                                restoreAfterExport();
+                                try {
+                                    var link = document.createElement('a');
+                                    link.download = 'AFC维保部电扶梯委外维保项目管理报表-4月.png';
+                                    link.href = canvas.toDataURL('image/png');
+                                    document.body.appendChild(link);
+                                    link.click();
+                                    document.body.removeChild(link);
+                                    showExportStatus('长图导出成功！文件已保存到下载目录。');
+                                } catch (e) {
+                                    alert('保存图片失败：' + e.message);
+                                }
+                            }).catch(function(err) {
+                                restoreAfterExport();
+                                console.error('html2canvas error:', err);
+                                alert('导出图片失败：' + (err.message || '未知错误，请查看控制台'));
+                            });
+                        }, 800);
+                    }, 600);
+                }, 200);
+
+                function restoreAfterExport() {
+                    tabs.forEach(function(tab) {
+                        tab.style.display = '';
+                        tab.style.marginBottom = '';
+                        var divider = tab.querySelector('.export-tab-divider');
+                        if (divider) divider.remove();
+                        if (tab.id !== activeTabId) {
+                            tab.classList.add('hidden');
+                        }
+                    });
+                    if (navTabs) navTabs.style.display = originalNavDisplay;
+                    if (zoomControls) zoomControls.style.display = originalZoomDisplay;
+                    // 恢复 backdrop-filter
+                    allGlassPanels.forEach(function(panel, i) {
+                        panel.style.backdropFilter = originalBackdrops[i];
+                        panel.style.webkitBackdropFilter = originalBackdrops[i];
+                    });
+                    // 恢复面板背景
+                    allPanels.forEach(function(panel, i) {
+                        panel.style.background = originalPanelBg[i];
+                    });
+                    allMetricCards.forEach(function(card, i) {
+                        card.style.background = originalMetricBg[i];
+                    });
+                    // 恢复动画和过渡
+                    allAnimated.forEach(function(el, i) {
+                        el.style.transition = originalTransitions[i];
+                        el.style.animation = originalAnimations[i];
+                    });
+                    // 恢复卡片阴影
+                    allCards.forEach(function(card, i) {
+                        card.style.boxShadow = originalShadows[i];
+                    });
+                }
+            }, 200);
+        }
+
+        function exportToPDF() {
+            showExportStatus('正在生成PDF，请稍候...');
+            
+            setTimeout(function() {
+                // 获取页面主容器（使用 max-w-7xl 类）
+                var container = document.querySelector('main.max-w-7xl') || document.querySelector('.max-w-7xl') || document.body;
+                if (!container) {
+                    alert('错误：找不到页面容器');
+                    return;
+                }
+                
+                var originalOverflow = container.style.overflow;
+                container.style.overflow = 'visible';
+                
+                var activeTab = document.querySelector('.tab-content:not(.hidden)');
+                var target = activeTab || container;
+
+                html2canvas(target, {
+                    scale: 2,
+                    useCORS: true,
+                    allowTaint: true,
+                    backgroundColor: '#0f172a',
+                    logging: true,
+                    width: target.scrollWidth,
+                    height: target.scrollHeight,
+                    windowWidth: target.scrollWidth,
+                    windowHeight: target.scrollHeight
+                }).then(function(canvas) {
+                    container.style.overflow = originalOverflow;
+                    try {
+                        var imgData = canvas.toDataURL('image/png');
+                        var pdf = new jspdf.jsPDF('p', 'mm', 'a4');
+                        var imgWidth = 210;
+                        var pageHeight = 297;
+                        var imgHeight = canvas.height * imgWidth / canvas.width;
+                        var heightLeft = imgHeight;
+                        var position = 0;
+
+                        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                        heightLeft -= pageHeight;
+
+                        while (heightLeft >= 0) {
+                            position = heightLeft - imgHeight;
+                            pdf.addPage();
+                            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                            heightLeft -= pageHeight;
+                        }
+
+                        pdf.save('AFC维保部电扶梯委外维保项目管理报表-4月.pdf');
+                        showExportStatus('PDF导出成功！文件已保存到下载目录。');
+                    } catch (e) {
+                        alert('保存PDF失败：' + e.message);
+                    }
+                }).catch(function(err) {
+                    container.style.overflow = originalOverflow;
+                    console.error('html2canvas error:', err);
+                    alert('导出PDF失败：' + (err.message || '未知错误，请查看控制台'));
+                });
+            }, 100);
+        }
+
+        function handleExport(type) {
+            if (!type) return;
+            document.getElementById('exportSelect').value = '';
+
+            if (type === 'excel') {
+                exportToExcel();
+            } else if (type === 'image') {
+                exportToImage();
+            } else if (type === 'pdf') {
+                exportToPDF();
+            }
+        }
+
+        function handleImport(type) {
+            if (!type) return;
+            document.getElementById('importSelect').value = '';
+
+            if (type === 'import') {
+                document.getElementById('fileInput').click();
+            } else if (type === 'template') {
+                downloadImportTemplate();
+            }
+        }
+
+        function downloadImportTemplate() {
+            var wb = XLSX.utils.book_new();
+            
+            // 创建各模块的模板sheet
+            var templateData = {
+                companies: [{ name: '单位名称', score: '月度赋分', line: '线路' }],
+                routine: [{ name: '单位名称', escalatorReliability: '扶梯可靠度', elevatorReliability: '直梯可靠度' }],
+                lean: [{ name: '单位名称', escalatorServiceTime: '扶梯服务时间', elevatorServiceTime: '直梯服务时间' }],
+                risk: [{ name: '单位名称', entrapmentRate: '困人率' }],
+                fault: [{ name: '单位名称', count: '故障次数', type: '故障类型' }],
+                hazard: [{ name: '单位名称', total: '隐患总数', level1: 'I级隐患', reportRate: '提报率' }],
+                drill: [{ date: '日期', location: '地点', type: '演练类型', good: '好的方面', problem: '存在问题' }],
+                innovation: [{ name: '单位名称', count: '创新项目数' }]
+            };
+            
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(templateData.companies), '维保单位');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(templateData.routine), '常规类指标');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(templateData.lean), '精益类指标');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(templateData.risk), '风控类指标');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(templateData.fault), '故障分析');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(templateData.hazard), '隐患提报');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(templateData.drill), '应急演练');
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(templateData.innovation), '创新');
+            
+            XLSX.writeFile(wb, 'AFC维保部数据导入模板.xlsx');
+            showExportStatus('导入模板已下载！');
+        }
+
+        function showExportStatus(message) {
+            var statusDiv = document.createElement('div');
+            statusDiv.style.cssText = 'position:fixed;top:20px;right:20px;background:rgba(34,197,94,0.9);color:#fff;padding:12px 20px;border-radius:8px;z-index:9999;font-size:14px;animation:slideIn 0.3s ease;';
+            statusDiv.textContent = message;
+            document.body.appendChild(statusDiv);
+            setTimeout(function() {
+                statusDiv.style.opacity = '0';
+                statusDiv.style.transition = 'opacity 0.5s';
+                setTimeout(function() { statusDiv.remove(); }, 500);
+            }, 2000);
+        }
+
+        /* ===== 数据导入 ===== */
+        function importData(event) {
+            var file = event.target.files[0];
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    var importCount = 0;
+                    if (file.name.endsWith(".json")) {
+                        var data = JSON.parse(e.target.result);
+                        for (var key in data) {
+                            if (data.hasOwnProperty(key) && appData.hasOwnProperty(key)) {
+                                appData[key] = data[key];
+                                importCount++;
+                            }
+                        }
+                    } else {
+                        var workbook = XLSX.read(e.target.result, { type: "binary" });
+                        workbook.SheetNames.forEach(function(sheetName) {
+                            var worksheet = workbook.Sheets[sheetName];
+                            var data = XLSX.utils.sheet_to_json(worksheet);
+                            var mapped = false;
+                            // 支持多种sheet名称匹配
+                            if (sheetName.indexOf("常规") >= 0 || sheetName.indexOf("routine") >= 0) {
+                                appData.routine = data; mapped = true;
+                            } else if (sheetName.indexOf("精益") >= 0 || sheetName.indexOf("lean") >= 0) {
+                                appData.lean = data; mapped = true;
+                            } else if (sheetName.indexOf("风控") >= 0 || sheetName.indexOf("risk") >= 0) {
+                                appData.risk = data; mapped = true;
+                            } else if (sheetName.indexOf("抽查") >= 0 || sheetName.indexOf("inspection") >= 0 || sheetName.indexOf("保养") >= 0) {
+                                appData.inspection = data; mapped = true;
+                            } else if (sheetName.indexOf("单位") >= 0 || sheetName.indexOf("company") >= 0 || sheetName.indexOf("赋分") >= 0) {
+                                appData.companies = data; mapped = true;
+                            } else if (sheetName.indexOf("故障") >= 0 || sheetName.indexOf("fault") >= 0) {
+                                appData.fault = data; mapped = true;
+                            } else if (sheetName.indexOf("隐患") >= 0 || sheetName.indexOf("hazard") >= 0) {
+                                appData.hazard = data; mapped = true;
+                            } else if (sheetName.indexOf("演练") >= 0 || sheetName.indexOf("drill") >= 0) {
+                                appData.drill = data; mapped = true;
+                            } else if (sheetName.indexOf("创新") >= 0 || sheetName.indexOf("innovation") >= 0) {
+                                appData.innovation = data; mapped = true;
+                            } else if (sheetName.indexOf("总览") >= 0 || sheetName.indexOf("overview") >= 0) {
+                                // 总览数据需要特殊处理，更新各单位的综合评分
+                                if (data && data.length > 0) {
+                                    data.forEach(function(row) {
+                                        var company = appData.companies.find(function(c) { return c.name === row.name; });
+                                        if (company && row.score) company.score = row.score;
+                                    });
+                                }
+                                mapped = true;
+                            }
+                            if (mapped) importCount++;
+                        });
+                    }
+                    renderAllTables();
+                    for (var chartKey in charts) {
+                        if (charts.hasOwnProperty(chartKey)) charts[chartKey].destroy();
+                    }
+                    charts = {};
+                    initCharts();
+                    alert("数据导入成功！共更新 " + importCount + " 个模块的数据。");
+                } catch (err) {
+                    alert("导入失败：" + err.message);
+                }
+            };
+            if (file.name.endsWith(".json")) {
+                reader.readAsText(file);
+            } else {
+                reader.readAsBinaryString(file);
+            }
+        }
+    </script>
+    <!-- 文本编辑工具栏 -->
+    <div id="textEditorToolbar" class="text-editor-toolbar">
+        <select id="fontSizeSelect" onchange="execEditorCommand('fontSize', this.value)" title="字号">
+            <option value="1">小</option>
+            <option value="2">中</option>
+            <option value="3" selected>正常</option>
+            <option value="4">大</option>
+            <option value="5">特大</option>
+            <option value="6">超大</option>
+            <option value="7">最大</option>
+        </select>
+        <div class="toolbar-divider"></div>
+        <input type="color" id="textColorPicker" class="color-picker" value="#ffffff" onchange="execEditorCommand('foreColor', this.value)" title="文字颜色">
+        <input type="color" id="bgColorPicker" class="color-picker" value="#0f172a" onchange="execEditorCommand('hiliteColor', this.value)" title="背景颜色">
+        <div class="toolbar-divider"></div>
+        <button onclick="execEditorCommand('justifyLeft')" title="左对齐">&#8676;</button>
+        <button onclick="execEditorCommand('justifyCenter')" title="居中">&#8596;</button>
+        <button onclick="execEditorCommand('justifyRight')" title="右对齐">&#8677;</button>
+        <div class="toolbar-divider"></div>
+        <button onclick="execEditorCommand('bold')" title="加粗"><b>B</b></button>
+        <button onclick="execEditorCommand('italic')" title="斜体"><i>I</i></button>
+        <button onclick="execEditorCommand('underline')" title="下划线"><u>U</u></button>
+    </div>
+</body>
+</html>
